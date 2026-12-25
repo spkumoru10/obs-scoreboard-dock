@@ -1,0 +1,1779 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tournament Manager Dock • OBS Scoreboard</title>
+  <link rel="stylesheet" href="dock.css" />
+</head>
+<body>
+  <header class="dock-header">
+    <div class="header-top">
+      <div class="brand">
+        <span id="syncDot" class="brand-dot"></span>
+        <span class="brand-title">Tournament Manager Dock</span>
+      </div>
+      <span id="syncBadge" class="sync-badge">CONNECTING</span>
+    </div>
+    <div class="header-controls">
+      <select id="sportSelect" title="Sport Mode">
+        <option value="football">⚽ Football / ฟุตบอล</option>
+        <option value="futsal">🥅 Futsal / ฟุตซอล</option>
+        <option value="basketball3x3">🏀 Basketball 3x3</option>
+        <option value="basketball">🏀 Basketball 5v5</option>
+        <option value="volleyball">🏐 Volleyball / วอลเลย์บอล</option>
+      </select>
+      <button id="toggleOverlayBtn" class="on-air-btn live">● ON AIR</button>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="match">คุมเกม</button>
+    <button class="tab-btn" data-tab="tournament">ทัวร์นาเมนต์</button>
+    <button class="tab-btn" data-tab="teams">ทีม/นักเตะ</button>
+    <button class="tab-btn" data-tab="setup">ธีม & OBS</button>
+  </nav>
+
+  <!-- TAB 1: LIVE MATCH CONTROL -->
+  <section id="tab-match" class="tab-panel active">
+    <div class="card">
+      <div class="card-title">
+        <span id="activeMatchLabel">LIVE SCOREBOARD</span>
+        <div class="inline-group">
+          <button id="autoGoalToggleBtn" class="auto-goal-toggle active" title="ขึ้นป้าย GOAL อัตโนมัติเมื่อกด +คะแนน">⚡ Auto GOAL: ON</button>
+          <button id="swapSidesBtn" class="btn-xs" title="สลับฝั่งซ้าย-ขวา">⇄ สลับ</button>
+          <button id="resetMatchBtn" class="btn-xs" title="รีเซ็ตสกอร์และเวลา">↺ รีเซ็ต</button>
+        </div>
+      </div>
+
+      <div class="scoreboard-grid">
+        <!-- HOME -->
+        <div class="team-box">
+          <div id="homeColorBar" class="team-color-bar"></div>
+          <div class="team-box-head">
+            <img id="homeLogoImg" class="team-mini-logo" style="display:none" alt="" />
+            <div id="homeLogoBadge" class="team-mini-badge">H</div>
+            <div class="team-name-block">
+              <div id="homeShortLabel" class="team-short">HOM</div>
+              <div id="homeFullLabel" class="team-full">Home Team</div>
+            </div>
+            <input id="homeQuickColor" type="color" class="quick-color-input" title="เปลี่ยนสีทีมเหย้า" />
+          </div>
+          <div class="team-quick-bar">
+            <label class="btn-xs" style="flex:1; background:var(--bg-input); border:1px solid var(--border); border-radius:5px; text-align:center; cursor:pointer;">
+              🖼️ ใส่โลโก้
+              <input id="homeQuickLogoFile" type="file" accept="image/*" style="display:none;" />
+            </label>
+            <button id="homeQuickClearLogoBtn" class="btn-xs" title="ลบโลโก้">✕</button>
+            <button id="homeQuickToggleBtn" class="btn-xs" title="แก้ไขชื่อ/สี/ลิงก์โลโก้">✏️</button>
+          </div>
+          <div id="homeQuickDrawer" class="team-quick-drawer">
+            <div class="form-row-2">
+              <input id="homeQuickShortInput" type="text" maxlength="5" placeholder="ตัวย่อ (BKK)" />
+              <input id="homeQuickNameInput" type="text" placeholder="ชื่อทีม" />
+            </div>
+            <input id="homeQuickLogoUrl" type="text" placeholder="หรือวางลิงก์รูปโลโก้ (URL)" />
+            <div class="color-swatches" data-quick-side="home"></div>
+          </div>
+          <div id="homeScoreVal" class="score-display">0</div>
+          <div id="homeScoreBtns" class="score-btns"></div>
+          <button id="homeGoalQuickBtn" class="goal-quick-btn">⚽ GOAL! (+1)</button>
+          <div id="homeSubStats" class="sub-stats-row"></div>
+        </div>
+
+        <!-- AWAY -->
+        <div class="team-box">
+          <div id="awayColorBar" class="team-color-bar"></div>
+          <div class="team-box-head">
+            <img id="awayLogoImg" class="team-mini-logo" style="display:none" alt="" />
+            <div id="awayLogoBadge" class="team-mini-badge">A</div>
+            <div class="team-name-block">
+              <div id="awayShortLabel" class="team-short">AWY</div>
+              <div id="awayFullLabel" class="team-full">Away Team</div>
+            </div>
+            <input id="awayQuickColor" type="color" class="quick-color-input" title="เปลี่ยนสีทีมเยือน" />
+          </div>
+          <div class="team-quick-bar">
+            <label class="btn-xs" style="flex:1; background:var(--bg-input); border:1px solid var(--border); border-radius:5px; text-align:center; cursor:pointer;">
+              🖼️ ใส่โลโก้
+              <input id="awayQuickLogoFile" type="file" accept="image/*" style="display:none;" />
+            </label>
+            <button id="awayQuickClearLogoBtn" class="btn-xs" title="ลบโลโก้">✕</button>
+            <button id="awayQuickToggleBtn" class="btn-xs" title="แก้ไขชื่อ/สี/ลิงก์โลโก้">✏️</button>
+          </div>
+          <div id="awayQuickDrawer" class="team-quick-drawer">
+            <div class="form-row-2">
+              <input id="awayQuickShortInput" type="text" maxlength="5" placeholder="ตัวย่อ (CMU)" />
+              <input id="awayQuickNameInput" type="text" placeholder="ชื่อทีม" />
+            </div>
+            <input id="awayQuickLogoUrl" type="text" placeholder="หรือวางลิงก์รูปโลโก้ (URL)" />
+            <div class="color-swatches" data-quick-side="away"></div>
+          </div>
+          <div id="awayScoreVal" class="score-display">0</div>
+          <div id="awayScoreBtns" class="score-btns"></div>
+          <button id="awayGoalQuickBtn" class="goal-quick-btn">⚽ GOAL! (+1)</button>
+          <div id="awaySubStats" class="sub-stats-row"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CLOCK & PERIOD -->
+    <div class="card">
+      <div class="card-title">
+        <span>เวลาการแข่งขัน (CLOCK)</span>
+        <button id="toggleDirBtn" class="btn-xs">นับขึ้น ↑</button>
+      </div>
+      <div class="timer-row">
+        <div id="clockReadout" class="clock-readout">00:00</div>
+        <div class="clock-actions">
+          <button id="clockPlayBtn" class="btn-green btn-sm">▶ เริ่ม</button>
+          <button id="clockResetBtn" class="btn-sm">รีเซ็ต</button>
+          <button id="clockEditBtn" class="btn-sm">ตั้งเวลา</button>
+        </div>
+      </div>
+
+      <div id="periodPills" class="period-pills"></div>
+
+      <div class="timer-extras">
+        <div class="inline-group">
+          <span style="color:var(--text-muted); font-size:11px;">ทดเวลา:</span>
+          <button id="addedMinusBtn" class="btn-xs">-1</button>
+          <strong id="addedVal" style="min-width:26px; text-align:center;">+0'</strong>
+          <button id="addedPlusBtn" class="btn-xs">+1</button>
+        </div>
+        <div class="inline-group">
+          <button id="clockMinus10Btn" class="btn-xs">-10s</button>
+          <button id="clockPlus10Btn" class="btn-xs">+10s</button>
+        </div>
+      </div>
+
+      <div id="shotClockBox" class="shotclock-bar" style="display:none;">
+        <div class="inline-group">
+          <span style="font-size:11px; font-weight:700; color:var(--amber);">SHOT CLOCK</span>
+          <div id="shotClockVal" class="shotclock-val">12</div>
+        </div>
+        <div class="inline-group">
+          <button id="scPlayBtn" class="btn-amber btn-xs">▶</button>
+          <button id="scReset12Btn" class="btn-xs">12s</button>
+          <button id="scReset14Btn" class="btn-xs">14s</button>
+          <button id="scReset24Btn" class="btn-xs">24s</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FX & GRAPHICS -->
+    <div class="card">
+      <div class="card-title">
+        <span>กราฟิก & เอฟเฟกต์หน้าไลฟ์ (FX)</span>
+        <button id="clearFxBtn" class="btn-xs">ล้าง FX</button>
+      </div>
+
+      <div class="form-grid" style="margin-bottom:8px;">
+        <div class="form-row-2">
+          <div>
+            <label class="field-label">เลือกผู้เล่น / ผู้ทำประตู</label>
+            <select id="fxPlayerSelect">
+              <option value="">-- ไม่ระบุชื่อผู้เล่น --</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">ข้อความเสริม (ถ้ามี)</label>
+            <input id="fxCustomNote" type="text" placeholder="เช่น ยิงไกลสุดสวย!" />
+          </div>
+        </div>
+      </div>
+
+      <div class="fx-grid" style="margin-bottom:8px;">
+        <button id="fxGoalHomeBtn" class="btn-green btn-sm">🎬 ขึ้นป้าย GOAL (เหย้า)</button>
+        <button id="fxGoalAwayBtn" class="btn-primary btn-sm">🎬 ขึ้นป้าย GOAL (เยือน)</button>
+        <button id="fxYellowHomeBtn" class="btn-xs">🟨 ใบเหลือง (เหย้า)</button>
+        <button id="fxYellowAwayBtn" class="btn-xs">🟨 ใบเหลือง (เยือน)</button>
+        <button id="fxRedHomeBtn" class="btn-red btn-xs">🟥 ใบแดง (เหย้า)</button>
+        <button id="fxRedAwayBtn" class="btn-red btn-xs">🟥 ใบแดง (เยือน)</button>
+      </div>
+
+      <div style="border-top:1px solid rgba(255,255,255,0.06); padding-top:8px; margin-bottom:8px;">
+        <div class="toggle-row" style="margin-bottom:5px;">
+          <span style="font-size:11.5px; font-weight:700;">Lower Third (แถบข้อความล่างจอ)</span>
+          <button id="ltToggleBtn" class="btn-xs">แสดง</button>
+        </div>
+        <div class="form-grid">
+          <input id="ltTitleInput" type="text" placeholder="หัวข้อหลัก เช่น PEPS CUP 2026" />
+          <input id="ltSubInput" type="text" placeholder="ข้อความรอง เช่น ถ่ายทอดสดรอบชิงชนะเลิศ" />
+        </div>
+      </div>
+
+      <div style="border-top:1px solid rgba(255,255,255,0.06); padding-top:8px;">
+        <label class="field-label">การ์ดกราฟิกเต็มจอ (Full Overlay Cards)</label>
+        <div style="display:flex; flex-wrap:wrap; gap:4px;">
+          <button class="btn-xs card-view-btn" data-view="none">ซ่อนการ์ด</button>
+          <button class="btn-xs card-view-btn" data-view="matchup">คู่แข่งขัน (Matchup)</button>
+          <button class="btn-xs card-view-btn" data-view="lineup">รายชื่อ 11 ตัวจริง</button>
+          <button class="btn-xs card-view-btn" data-view="halftime">สรุปผล HT / FT</button>
+          <button class="btn-xs card-view-btn" data-view="schedule">ตารางแข่ง</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: TOURNAMENT MANAGER -->
+  <section id="tab-tournament" class="tab-panel">
+    <div class="card">
+      <div class="card-title">ข้อมูลทัวร์นาเมนต์</div>
+      <div class="form-grid">
+        <div>
+          <label class="field-label">ชื่อรายการแข่งขัน</label>
+          <input id="tournNameInput" type="text" />
+        </div>
+        <div class="form-row-2">
+          <div>
+            <label class="field-label">รอบ / กลุ่ม</label>
+            <input id="tournSubInput" type="text" />
+          </div>
+          <div>
+            <label class="field-label">สนามแข่งขัน</label>
+            <input id="tournVenueInput" type="text" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">เพิ่มคู่แข่งขันเข้าคิว</div>
+      <div class="form-grid">
+        <div class="form-row-2">
+          <div>
+            <label class="field-label">คู่ที่ / เวลา</label>
+            <input id="newMatchLabel" type="text" placeholder="เช่น Match 3 • 18:30" />
+          </div>
+          <div>
+            <label class="field-label">รอบ (Round)</label>
+            <input id="newMatchRound" type="text" placeholder="เช่น Semi-Final" />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div>
+            <label class="field-label">ทีมเหย้า (Home)</label>
+            <select id="newMatchHome"></select>
+          </div>
+          <div>
+            <label class="field-label">ทีมเยือน (Away)</label>
+            <select id="newMatchAway"></select>
+          </div>
+        </div>
+        <button id="addMatchBtn" class="btn-primary btn-sm">+ เพิ่มคู่แข่งขัน</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>คิวการแข่งขัน (Fixtures)</span>
+        <button id="saveAndNextBtn" class="btn-green btn-xs">บันทึกผล & ไปคู่ถัดไป ⏭</button>
+      </div>
+      <div id="matchList" class="item-list"></div>
+    </div>
+  </section>
+
+  <!-- TAB 3: TEAMS & LINEUP -->
+  <section id="tab-teams" class="tab-panel">
+    <div class="card">
+      <div class="card-title">
+        <span id="teamFormTitle">สร้าง / แก้ไขทีม</span>
+        <button id="newTeamModeBtn" class="btn-xs">+ สร้างทีมใหม่</button>
+      </div>
+      <div class="form-grid">
+        <div class="form-row-2">
+          <div>
+            <label class="field-label">ชื่อทีมเต็ม</label>
+            <input id="teamNameInput" type="text" placeholder="เช่น BANGKOK FC" />
+          </div>
+          <div>
+            <label class="field-label">ตัวย่อ (3-4 ตัว)</label>
+            <input id="teamShortInput" type="text" maxlength="5" placeholder="BKK" />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div>
+            <label class="field-label">สีประจำทีม</label>
+            <input id="teamColorInput" type="color" value="#e11d48" />
+            <div id="teamFormSwatches" class="color-swatches" style="margin-top:5px;"></div>
+          </div>
+          <div>
+            <label class="field-label">โลโก้ทีม (PNG/JPG หรือ URL)</label>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <div id="teamLogoPreview" class="logo-preview-box">
+                <span style="font-size:10px; color:var(--text-muted);">NO LOGO</span>
+              </div>
+              <div style="flex:1; display:flex; flex-direction:column; gap:4px;">
+                <div style="display:flex; gap:4px;">
+                  <input id="teamLogoFile" type="file" accept="image/*" style="padding:3px; font-size:11px;" />
+                  <button id="clearTeamLogoBtn" class="btn-xs" title="ลบโลโก้">✕</button>
+                </div>
+                <input id="teamLogoUrlInput" type="text" placeholder="หรือวางลิงก์รูปโลโก้ URL" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="border-top:1px solid rgba(255,255,255,0.06); padding-top:7px;">
+          <div class="card-title" style="margin-bottom:5px;">
+            <span>รายชื่อนักเตะในทีม (Roster)</span>
+            <button id="addPlayerRowBtn" class="btn-xs">+ เพิ่มนักเตะ</button>
+          </div>
+          <div id="rosterEditorList" class="item-list" style="max-height:170px; overflow-y:auto;"></div>
+        </div>
+
+        <div style="display:flex; gap:6px;">
+          <button id="saveTeamBtn" class="btn-primary btn-sm" style="flex:1;">บันทึกข้อมูลทีม</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">รายชื่อทีมทั้งหมด (<span id="teamCount">0</span>)</div>
+      <div id="teamList" class="item-list"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: DESIGN & OBS SETUP -->
+  <section id="tab-setup" class="tab-panel">
+    <div class="card">
+      <div class="card-title">ดีไซน์และตำแหน่ง Scoreboard</div>
+      <div class="form-grid">
+        <div class="form-row-2">
+          <div>
+            <label class="field-label">ธีม (Theme)</label>
+            <select id="designThemeSelect">
+              <option value="broadcast">Broadcast Pro (TV มาตรฐาน)</option>
+              <option value="esports">Esports / Neon HUD</option>
+              <option value="minimal">Minimal Pill</option>
+              <option value="3x3">Basketball 3x3 HUD</option>
+              <option value="custom-png">🎨 Custom PNG (นำเข้าจากโปรแกรมออกแบบ)</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label">ตำแหน่ง (Position)</label>
+            <select id="designPosSelect">
+              <option value="top-left">บนซ้าย (Top Left)</option>
+              <option value="top-center">บนกลาง (Top Center)</option>
+              <option value="top-right">บนขวา (Top Right)</option>
+              <option value="bottom-center">ล่างกลาง (Bottom Center)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="field-label">ขนาด (Scale)</label>
+          <div class="range-row">
+            <input id="designScaleRange" type="range" min="70" max="150" step="5" />
+            <span id="designScaleVal" class="range-val">100%</span>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div>
+            <label class="field-label">ขยับแกน X (px)</label>
+            <div class="range-row">
+              <input id="designOffsetXRange" type="range" min="0" max="160" step="4" />
+              <span id="designOffsetXVal" class="range-val">36px</span>
+            </div>
+          </div>
+          <div>
+            <label class="field-label">ขยับแกน Y (px)</label>
+            <div class="range-row">
+              <input id="designOffsetYRange" type="range" min="0" max="160" step="4" />
+              <span id="designOffsetYVal" class="range-val">28px</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="toggle-row">
+          <span>แสดงโลโก้ทีม</span>
+          <input id="chkShowLogos" type="checkbox" style="width:auto;" />
+        </div>
+        <div class="toggle-row">
+          <span>แสดงใบเหลือง / ใบแดง / ฟาวล์</span>
+          <input id="chkShowCards" type="checkbox" style="width:auto;" />
+        </div>
+        <div class="toggle-row">
+          <span>แสดงแถบชื่อทัวร์นาเมนต์</span>
+          <input id="chkShowTourn" type="checkbox" style="width:auto;" />
+        </div>
+      </div>
+    </div>
+
+    <!-- CUSTOM PNG SCOREBOARD TEMPLATE -->
+    <div id="customPngCard" class="card">
+      <div class="card-title">
+        <span>แบบสกอร์บอร์ด PNG (จาก Photoshop / Canva / Figma)</span>
+        <button id="clearCustomPngBtn" class="btn-red btn-xs" style="display:none;">ลบ PNG</button>
+      </div>
+      <div class="form-grid">
+        <div style="display:flex; gap:6px; align-items:center;">
+          <label class="btn-primary btn-sm" style="flex:1; text-align:center; cursor:pointer;">
+            📤 อัปโหลดไฟล์สกอร์บอร์ด (.PNG)
+            <input id="customPngFile" type="file" accept="image/png,image/webp,image/*" style="display:none;" />
+          </label>
+          <button id="resetCustomLayoutBtn" class="btn-xs" title="รีเซ็ตตำแหน่งตัวเลขและโลโก้">↺ รีเซ็ตตำแหน่ง</button>
+        </div>
+
+        <div id="customPngEditorBody" style="display:none; flex-direction:column; gap:8px;">
+          <div class="form-row-2">
+            <div>
+              <label class="field-label">โหมดขนาด PNG</label>
+              <select id="cpngFitMode">
+                <option value="bar">แถบสกอร์บอร์ด (ปรับตำแหน่ง/ขนาดได้)</option>
+                <option value="fullscreen">เต็มเฟรม 1920×1080 (ตรงพิกเซล)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label">ชื่อทีมที่แสดงบน PNG</label>
+              <select id="cpngNameFormat">
+                <option value="short">ตัวย่อ (เช่น BKK)</option>
+                <option value="full">ชื่อทีมเต็ม</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="cpngBarWidthRow">
+            <label class="field-label">ความกว้างแถบ PNG บนหน้าจอ 1920px</label>
+            <div class="range-row">
+              <input id="cpngBarWidthRange" type="range" min="400" max="1800" step="20" />
+              <span id="cpngBarWidthVal" class="range-val">860px</span>
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label">ลากจุดบนภาพ PNG เพื่อจัดวางตำแหน่งตัวเลข/โลโก้:</label>
+            <div id="pngStageCanvas" class="png-stage-canvas">
+              <img id="pngPreviewImg" class="png-bg" alt="" />
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label">เลือกจุดที่จะปรับแต่ง</label>
+            <div id="cpngElPills" class="el-pill-grid"></div>
+          </div>
+
+          <div class="card" style="background:var(--bg-input); padding:8px;">
+            <div class="toggle-row" style="padding:0 0 6px;">
+              <strong id="cpngSelectedLabel" style="font-size:11.5px;">สกอร์เหย้า</strong>
+              <label style="display:flex; align-items:center; gap:5px; font-size:11px; cursor:pointer;">
+                <input id="cpngElVisible" type="checkbox" style="width:auto;" /> แสดงบนสกอร์บอร์ด
+              </label>
+            </div>
+            <div class="form-row-2" style="margin-bottom:6px;">
+              <div>
+                <label class="field-label">ขนาด (px)</label>
+                <div class="range-row">
+                  <input id="cpngElSize" type="range" min="10" max="110" step="1" />
+                  <span id="cpngElSizeVal" class="range-val">34px</span>
+                </div>
+              </div>
+              <div id="cpngElColorWrap">
+                <label class="field-label">สีตัวอักษร</label>
+                <input id="cpngElColor" type="color" value="#ffffff" />
+              </div>
+            </div>
+            <div class="form-row-2">
+              <div>
+                <label class="field-label">แกน X (%)</label>
+                <div class="range-row">
+                  <input id="cpngElX" type="range" min="0" max="100" step="0.5" />
+                  <span id="cpngElXVal" class="range-val">50%</span>
+                </div>
+              </div>
+              <div>
+                <label class="field-label">แกน Y (%)</label>
+                <div class="range-row">
+                  <input id="cpngElY" type="range" min="0" max="100" step="0.5" />
+                  <span id="cpngElYVal" class="range-val">50%</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">การเชื่อมต่อเข้า OBS Studio</div>
+      <div class="form-grid">
+        <div>
+          <label class="field-label">1. Browser Source URL (ภาพสกอร์บอร์ด 1920x1080)</label>
+          <div class="url-box">
+            <input id="overlayUrlInput" type="text" readonly />
+            <button id="copyOverlayUrlBtn" class="btn-primary btn-xs">คัดลอก</button>
+          </div>
+        </div>
+        <div>
+          <label class="field-label">2. Custom Browser Dock URL (หน้าต่างควบคุมนี้)</label>
+          <div class="url-box">
+            <input id="dockUrlInput" type="text" readonly />
+            <button id="copyDockUrlBtn" class="btn-xs">คัดลอก</button>
+          </div>
+        </div>
+        <button id="previewOverlayBtn" class="btn-green btn-sm">↗ เปิดดูตัวอย่าง Overlay ในแท็บใหม่</button>
+        <p style="font-size:11px; color:var(--text-muted); line-height:1.5;">
+          วิธีใช้ใน OBS: ไปที่ <b>Docks → Custom Browser Docks</b> ใส่ URL ข้อ 2 เพื่อฝังแผงควบคุม และเพิ่ม Source แบบ <b>Browser</b> (ขนาด 1920×1080) ใส่ URL ข้อ 1
+        </p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">สำรองข้อมูล (Backup / Restore)</div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button id="exportJsonBtn" class="btn-sm" style="flex:1;">⬇ Export JSON</button>
+        <label class="btn-sm" style="flex:1; background:var(--bg-card-2); border:1px solid var(--border); border-radius:7px; padding:6px 10px; font-weight:600; text-align:center; cursor:pointer;">
+          ⬆ Import JSON
+          <input id="importJsonInput" type="file" accept="application/json" style="display:none;" />
+        </label>
+        <button id="factoryResetBtn" class="btn-red btn-sm">ล้างค่าทั้งหมด</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast" class="toast">บันทึกแล้ว</div>
+
+  <script src="shared.js"></script>
+  <script>
+    (function () {
+      const S = window.ScoreboardShared;
+      let currentState = null;
+      let editingTeamId = null;
+      let draftTeamLogo = '';
+      let draftPlayers = [];
+
+      const $ = function (id) { return document.getElementById(id); };
+
+      function showToast(msg) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(el._t);
+        el._t = setTimeout(function () { el.classList.remove('show'); }, 1800);
+      }
+
+      // Tabs switching
+      document.querySelectorAll('.tab-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.tab-btn').forEach(function (b) { b.classList.remove('active'); });
+          document.querySelectorAll('.tab-panel').forEach(function (p) { p.classList.remove('active'); });
+          btn.classList.add('active');
+          $('tab-' + btn.dataset.tab).classList.add('active');
+        });
+      });
+
+      const sync = S.createSyncClient({
+        role: 'controller',
+        onConnectionChange: function (mode) {
+          const dot = $('syncDot');
+          const badge = $('syncBadge');
+          if (mode === 'server') {
+            dot.classList.remove('local');
+            badge.classList.remove('local');
+            badge.textContent = 'LIVE SYNC';
+          } else if (mode === 'file') {
+            dot.classList.add('local');
+            badge.classList.add('local');
+            badge.textContent = 'LOCAL FILE';
+          } else {
+            dot.classList.add('local');
+            badge.classList.add('local');
+            badge.textContent = 'OFFLINE';
+          }
+        },
+        onState: function (state) {
+          currentState = state;
+          renderAll();
+        }
+      });
+
+      function update(mutator) {
+        return sync.updateState(mutator);
+      }
+
+      function renderClockTick() {
+        if (!currentState) return;
+        const sec = S.getTimerSeconds(currentState.live.timer);
+        const clockEl = $('clockReadout');
+        clockEl.textContent = S.formatMMSS(sec);
+        clockEl.classList.toggle('running', !!currentState.live.timer.running);
+
+        const preset = S.SPORT_PRESETS[currentState.live.sport] || S.SPORT_PRESETS.football;
+        if (preset.hasShotClock) {
+          const scSec = S.getShotClockSeconds(currentState.live.shotClock);
+          $('shotClockVal').textContent = scSec <= 5 && currentState.live.shotClock.running
+            ? scSec.toFixed(1)
+            : Math.ceil(scSec);
+        }
+      }
+
+      function renderTeamSide(side, sideData, preset) {
+        $(side + 'ColorBar').style.background = sideData.color || '#3b82f6';
+        $(side + 'ShortLabel').textContent = sideData.shortName || 'TEAM';
+        $(side + 'FullLabel').textContent = sideData.name || '';
+        $(side + 'ScoreVal').textContent = sideData.score || 0;
+        $(side + 'QuickColor').value = sideData.color || '#3b82f6';
+        if (document.activeElement !== $(side + 'QuickShortInput')) {
+          $(side + 'QuickShortInput').value = sideData.shortName || '';
+        }
+        if (document.activeElement !== $(side + 'QuickNameInput')) {
+          $(side + 'QuickNameInput').value = sideData.name || '';
+        }
+        if (document.activeElement !== $(side + 'QuickLogoUrl')) {
+          $(side + 'QuickLogoUrl').value = (sideData.logo && sideData.logo.indexOf('data:') !== 0) ? sideData.logo : '';
+        }
+        $(side + 'QuickClearLogoBtn').style.display = sideData.logo ? 'inline-flex' : 'none';
+
+        const img = $(side + 'LogoImg');
+        const badge = $(side + 'LogoBadge');
+        if (sideData.logo) {
+          img.src = sideData.logo;
+          img.style.display = 'block';
+          badge.style.display = 'none';
+        } else {
+          img.style.display = 'none';
+          badge.style.display = 'flex';
+          badge.style.background = sideData.color || '#3b82f6';
+          badge.textContent = (sideData.shortName || 'T').slice(0, 2);
+        }
+
+        // Score buttons
+        const btnsEl = $(side + 'ScoreBtns');
+        btnsEl.innerHTML = '';
+        const minusBtn = document.createElement('button');
+        minusBtn.textContent = '-1';
+        minusBtn.onclick = function () {
+          update(function (st) {
+            st.live[side].score = Math.max(0, (st.live[side].score || 0) - 1);
+          });
+        };
+        btnsEl.appendChild(minusBtn);
+
+        (preset.scoreIncrements || [1]).forEach(function (inc) {
+          const b = document.createElement('button');
+          b.className = inc === 1 ? 'btn-primary' : '';
+          b.textContent = '+' + inc;
+          b.onclick = function () {
+            const player = $('fxPlayerSelect').value;
+            const note = $('fxCustomNote').value.trim();
+            const min = S.formatMinutesOnly(S.getTimerSeconds(currentState.live.timer));
+            update(function (st) {
+              st.live[side].score = (st.live[side].score || 0) + inc;
+              if (st.live.autoGoalOnScore !== false) {
+                st.live.fx.goal = buildGoalPayload(st, side, player, note, min);
+              }
+            });
+          };
+          btnsEl.appendChild(b);
+        });
+
+        const goalBtn = $(side + 'GoalQuickBtn');
+        const isBasket = (currentState.live.sport || '').indexOf('basketball') >= 0;
+        const isVolley = currentState.live.sport === 'volleyball';
+        goalBtn.textContent = isBasket ? '🏀 SCORE! (+1)' : (isVolley ? '🏐 POINT! (+1)' : '⚽ GOAL! (+1)');
+
+        // Sub stats (Fouls / Cards / Sets)
+        const subEl = $(side + 'SubStats');
+        subEl.innerHTML = '';
+        function addStatChip(label, field) {
+          const wrap = document.createElement('div');
+          wrap.className = 'stat-chip';
+          wrap.innerHTML = '<span>' + label + ' <b>' + (sideData[field] || 0) + '</b></span>';
+          const ctrls = document.createElement('div');
+          ctrls.className = 'stat-chip-controls';
+          const m = document.createElement('button');
+          m.textContent = '-';
+          m.onclick = function () {
+            update(function (st) { st.live[side][field] = Math.max(0, (st.live[side][field] || 0) - 1); });
+          };
+          const p = document.createElement('button');
+          p.textContent = '+';
+          p.onclick = function () {
+            update(function (st) { st.live[side][field] = (st.live[side][field] || 0) + 1; });
+          };
+          ctrls.appendChild(m);
+          ctrls.appendChild(p);
+          wrap.appendChild(ctrls);
+          subEl.appendChild(wrap);
+        }
+
+        if (preset.hasSets) addStatChip('SET', 'sets');
+        if (preset.hasFouls) addStatChip('FOUL', 'fouls');
+        if (preset.hasCards) {
+          addStatChip('🟨', 'yellowCards');
+          addStatChip('🟥', 'redCards');
+        }
+      }
+
+      function renderAll() {
+        if (!currentState) return;
+        const st = currentState;
+        const live = st.live;
+        const preset = S.SPORT_PRESETS[live.sport] || S.SPORT_PRESETS.football;
+
+        // Header
+        $('sportSelect').value = live.sport || 'football';
+        const autoOn = live.autoGoalOnScore !== false;
+        const autoBtn = $('autoGoalToggleBtn');
+        autoBtn.classList.toggle('active', autoOn);
+        autoBtn.textContent = autoOn ? '⚡ Auto GOAL: ON' : '⚡ Auto GOAL: OFF';
+        const onAirBtn = $('toggleOverlayBtn');
+        onAirBtn.className = 'on-air-btn ' + (live.overlayVisible ? 'live' : 'hidden');
+        onAirBtn.textContent = live.overlayVisible ? '● ON AIR' : '○ HIDDEN';
+
+        // Active match label
+        const activeMatch = st.matches.find(function (m) { return m.id === live.activeMatchId; });
+        $('activeMatchLabel').textContent = activeMatch
+          ? activeMatch.label + ' • ' + (activeMatch.round || '')
+          : 'LIVE SCOREBOARD';
+
+        // Teams
+        renderTeamSide('home', live.home, preset);
+        renderTeamSide('away', live.away, preset);
+
+        // Clock
+        $('clockPlayBtn').textContent = live.timer.running ? '⏸ หยุด' : '▶ เริ่ม';
+        $('clockPlayBtn').className = (live.timer.running ? 'btn-amber' : 'btn-green') + ' btn-sm';
+        $('toggleDirBtn').textContent = live.timer.direction === 'down' ? 'นับถอยหลัง ↓' : 'นับขึ้น ↑';
+        $('addedVal').textContent = '+' + (live.addedMinutes || 0) + "'";
+        renderClockTick();
+
+        // Period pills
+        const pillsEl = $('periodPills');
+        pillsEl.innerHTML = '';
+        preset.periods.forEach(function (p) {
+          const btn = document.createElement('button');
+          btn.className = 'period-pill' + (live.period === p ? ' active' : '');
+          btn.textContent = p;
+          btn.onclick = function () {
+            update(function (draft) { draft.live.period = p; });
+          };
+          pillsEl.appendChild(btn);
+        });
+
+        // Shot clock
+        $('shotClockBox').style.display = preset.hasShotClock ? 'flex' : 'none';
+        if (preset.hasShotClock) {
+          $('scPlayBtn').textContent = live.shotClock.running ? '⏸' : '▶';
+        }
+
+        // FX Player select (populate from both active teams)
+        const prevSel = $('fxPlayerSelect').value;
+        const pSel = $('fxPlayerSelect');
+        pSel.innerHTML = '<option value="">-- ไม่ระบุชื่อผู้เล่น --</option>';
+        [
+          { side: 'home', data: live.home },
+          { side: 'away', data: live.away }
+        ].forEach(function (entry) {
+          const tObj = st.teams.find(function (t) { return t.id === entry.data.teamId; });
+          if (tObj && tObj.players && tObj.players.length) {
+            const grp = document.createElement('optgroup');
+            grp.label = entry.data.shortName + ' - ' + entry.data.name;
+            tObj.players.forEach(function (pl) {
+              const opt = document.createElement('option');
+              opt.value = '#' + pl.number + ' ' + pl.name;
+              opt.textContent = '#' + pl.number + ' ' + pl.name + (pl.pos ? ' (' + pl.pos + ')' : '');
+              grp.appendChild(opt);
+            });
+            pSel.appendChild(grp);
+          }
+        });
+        if (prevSel) pSel.value = prevSel;
+
+        // Lower third
+        const ltBtn = $('ltToggleBtn');
+        ltBtn.textContent = live.fx.lowerThird.visible ? 'ซ่อนแถบ' : 'แสดงแถบ';
+        ltBtn.className = (live.fx.lowerThird.visible ? 'btn-red' : 'btn-green') + ' btn-xs';
+        if (document.activeElement !== $('ltTitleInput')) {
+          $('ltTitleInput').value = live.fx.lowerThird.title || '';
+        }
+        if (document.activeElement !== $('ltSubInput')) {
+          $('ltSubInput').value = live.fx.lowerThird.subtitle || '';
+        }
+
+        // Card view buttons
+        document.querySelectorAll('.card-view-btn').forEach(function (b) {
+          b.classList.toggle('btn-primary', b.dataset.view === (live.fx.cardView || 'none'));
+        });
+
+        // Tournament fields
+        if (document.activeElement !== $('tournNameInput')) $('tournNameInput').value = st.tournament.name || '';
+        if (document.activeElement !== $('tournSubInput')) $('tournSubInput').value = st.tournament.subtitle || '';
+        if (document.activeElement !== $('tournVenueInput')) $('tournVenueInput').value = st.tournament.venue || '';
+
+        // Match Team dropdowns
+        populateTeamSelect($('newMatchHome'), st.teams);
+        populateTeamSelect($('newMatchAway'), st.teams, 1);
+
+        // Match list
+        renderMatchesList(st);
+
+        // Team list
+        renderTeamsList(st);
+
+        // Design settings
+        $('designThemeSelect').value = st.design.theme || 'broadcast';
+        $('designPosSelect').value = st.design.position || 'top-left';
+        $('designScaleRange').value = st.design.scale || 100;
+        $('designScaleVal').textContent = (st.design.scale || 100) + '%';
+        $('designOffsetXRange').value = st.design.offsetX ?? 36;
+        $('designOffsetXVal').textContent = (st.design.offsetX ?? 36) + 'px';
+        $('designOffsetYRange').value = st.design.offsetY ?? 28;
+        $('designOffsetYVal').textContent = (st.design.offsetY ?? 28) + 'px';
+        $('chkShowLogos').checked = !!st.design.showLogos;
+        $('chkShowCards').checked = !!st.design.showCards;
+        $('chkShowTourn').checked = !!st.design.showTournamentBar;
+
+        // Custom PNG Editor render
+        renderCustomPngEditor(st);
+
+        // URLs
+        const base = location.href.replace(/dock\.html.*$/i, '');
+        $('overlayUrlInput').value = base + 'overlay.html';
+        $('dockUrlInput').value = location.href;
+      }
+
+      function populateTeamSelect(sel, teams, fallbackIdx) {
+        const prev = sel.value;
+        sel.innerHTML = '';
+        teams.forEach(function (t) {
+          const o = document.createElement('option');
+          o.value = t.id;
+          o.textContent = t.shortName + ' — ' + t.name;
+          sel.appendChild(o);
+        });
+        if (prev && teams.some(function (t) { return t.id === prev; })) {
+          sel.value = prev;
+        } else if (fallbackIdx && teams[fallbackIdx]) {
+          sel.value = teams[fallbackIdx].id;
+        }
+      }
+
+      function loadTeamIntoSide(draftSide, team) {
+        if (!team) return;
+        draftSide.teamId = team.id;
+        draftSide.name = team.name;
+        draftSide.shortName = team.shortName;
+        draftSide.color = team.color;
+        draftSide.logo = team.logo || '';
+      }
+
+      function loadMatchToLive(matchId) {
+        update(function (st) {
+          const m = st.matches.find(function (x) { return x.id === matchId; });
+          if (!m) return;
+          st.matches.forEach(function (x) {
+            if (x.status === 'live') x.status = 'upcoming';
+          });
+          m.status = 'live';
+          st.live.activeMatchId = m.id;
+          const hTeam = st.teams.find(function (t) { return t.id === m.homeTeamId; });
+          const aTeam = st.teams.find(function (t) { return t.id === m.awayTeamId; });
+          loadTeamIntoSide(st.live.home, hTeam);
+          loadTeamIntoSide(st.live.away, aTeam);
+          st.live.home.score = m.homeScore || 0;
+          st.live.away.score = m.awayScore || 0;
+          st.live.home.fouls = 0; st.live.home.yellowCards = 0; st.live.home.redCards = 0; st.live.home.sets = 0;
+          st.live.away.fouls = 0; st.live.away.yellowCards = 0; st.live.away.redCards = 0; st.live.away.sets = 0;
+          const preset = S.SPORT_PRESETS[st.live.sport] || S.SPORT_PRESETS.football;
+          st.live.period = preset.periods[0];
+          st.live.addedMinutes = 0;
+          st.live.timer.running = false;
+          st.live.timer.startedAt = null;
+          st.live.timer.baseSeconds = preset.countDirection === 'down' ? preset.defaultDurationSec : 0;
+        });
+        showToast('โหลดคู่แข่งขันลงสนามแล้ว');
+      }
+
+      function renderMatchesList(st) {
+        const list = $('matchList');
+        list.innerHTML = '';
+        st.matches.forEach(function (m) {
+          const h = st.teams.find(function (t) { return t.id === m.homeTeamId; }) || { shortName: 'HOM', name: 'Home' };
+          const a = st.teams.find(function (t) { return t.id === m.awayTeamId; }) || { shortName: 'AWY', name: 'Away' };
+          const item = document.createElement('div');
+          item.className = 'list-item' + (m.id === st.live.activeMatchId ? ' is-live' : '');
+
+          const badgeCls = m.status === 'live' ? 'badge-live' : (m.status === 'done' ? 'badge-done' : 'badge-upcoming');
+          item.innerHTML =
+            '<div class="list-item-top">' +
+              '<span style="font-size:11px; color:var(--text-muted);">' + (m.label || 'Match') + (m.round ? ' • ' + m.round : '') + '</span>' +
+              '<span class="badge ' + badgeCls + '">' + m.status + '</span>' +
+            '</div>' +
+            '<div style="display:flex; align-items:center; justify-content:space-between; font-weight:700; font-size:13px;">' +
+              '<span>' + h.shortName + ' vs ' + a.shortName + '</span>' +
+              '<span style="font-family:JetBrains Mono,monospace;">' + (m.homeScore || 0) + ' - ' + (m.awayScore || 0) + '</span>' +
+            '</div>';
+
+          const actions = document.createElement('div');
+          actions.style.display = 'flex';
+          actions.style.gap = '4px';
+
+          const loadBtn = document.createElement('button');
+          loadBtn.className = 'btn-primary btn-xs';
+          loadBtn.style.flex = '1';
+          loadBtn.textContent = m.id === st.live.activeMatchId ? 'กำลังแข่ง (รีโหลด)' : 'โหลดลงสนาม';
+          loadBtn.onclick = function () { loadMatchToLive(m.id); };
+
+          const saveBtn = document.createElement('button');
+          saveBtn.className = 'btn-xs';
+          saveBtn.textContent = 'บันทึกผล';
+          saveBtn.onclick = function () {
+            update(function (draft) {
+              const target = draft.matches.find(function (x) { return x.id === m.id; });
+              if (target) {
+                target.homeScore = draft.live.home.score;
+                target.awayScore = draft.live.away.score;
+                target.status = 'done';
+              }
+            });
+            showToast('บันทึกผลคะแนนแล้ว');
+          };
+
+          const delBtn = document.createElement('button');
+          delBtn.className = 'btn-red btn-xs';
+          delBtn.textContent = '✕';
+          delBtn.onclick = function () {
+            update(function (draft) {
+              draft.matches = draft.matches.filter(function (x) { return x.id !== m.id; });
+            });
+          };
+
+          actions.appendChild(loadBtn);
+          actions.appendChild(saveBtn);
+          actions.appendChild(delBtn);
+          item.appendChild(actions);
+          list.appendChild(item);
+        });
+      }
+
+      // Team roster draft editor
+      function renderRosterEditor() {
+        const el = $('rosterEditorList');
+        el.innerHTML = '';
+        draftPlayers.forEach(function (pl, idx) {
+          const row = document.createElement('div');
+          row.className = 'roster-row';
+          row.innerHTML =
+            '<input type="text" placeholder="#" />' +
+            '<input type="text" placeholder="ชื่อนักเตะ" />' +
+            '<input type="text" placeholder="ตำแหน่ง" />' +
+            '<button class="btn-red btn-xs">✕</button>';
+          const inputs = row.querySelectorAll('input');
+          inputs[0].value = pl.number || '';
+          inputs[1].value = pl.name || '';
+          inputs[2].value = pl.pos || '';
+          inputs[0].oninput = function () { draftPlayers[idx].number = inputs[0].value; };
+          inputs[1].oninput = function () { draftPlayers[idx].name = inputs[1].value; };
+          inputs[2].oninput = function () { draftPlayers[idx].pos = inputs[2].value; };
+          row.querySelector('button').onclick = function () {
+            draftPlayers.splice(idx, 1);
+            renderRosterEditor();
+          };
+          el.appendChild(row);
+        });
+      }
+
+      function updateTeamLogoPreview() {
+        const box = $('teamLogoPreview');
+        if (draftTeamLogo) {
+          box.innerHTML = '<img src="' + draftTeamLogo + '" alt="" />';
+        } else {
+          box.innerHTML = '<span style="font-size:10px; color:var(--text-muted);">NO LOGO</span>';
+        }
+      }
+
+      function startEditTeam(team) {
+        editingTeamId = team ? team.id : null;
+        $('teamFormTitle').textContent = team ? 'แก้ไขทีม: ' + team.shortName : 'สร้างทีมใหม่';
+        $('teamNameInput').value = team ? team.name : '';
+        $('teamShortInput').value = team ? team.shortName : '';
+        $('teamColorInput').value = team ? team.color : '#10b981';
+        $('teamLogoFile').value = '';
+        draftTeamLogo = team ? (team.logo || '') : '';
+        $('teamLogoUrlInput').value = (draftTeamLogo && draftTeamLogo.indexOf('data:') !== 0) ? draftTeamLogo : '';
+        updateTeamLogoPreview();
+        draftPlayers = team && team.players ? JSON.parse(JSON.stringify(team.players)) : [];
+        renderRosterEditor();
+      }
+
+      function renderTeamsList(st) {
+        $('teamCount').textContent = st.teams.length;
+        const list = $('teamList');
+        list.innerHTML = '';
+        st.teams.forEach(function (t) {
+          const item = document.createElement('div');
+          item.className = 'list-item';
+          item.innerHTML =
+            '<div class="list-item-top">' +
+              '<div style="display:flex; align-items:center; gap:8px;">' +
+                (t.logo
+                  ? '<img src="' + t.logo + '" style="width:26px; height:26px; object-fit:contain; border-radius:5px; background:rgba(255,255,255,0.08);" />'
+                  : '<div style="width:26px; height:26px; border-radius:5px; background:' + t.color + '; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:10px;">' + t.shortName.slice(0,2) + '</div>') +
+                '<div>' +
+                  '<div style="font-weight:700;">' + t.shortName + ' — ' + t.name + '</div>' +
+                  '<div style="font-size:11px; color:var(--text-muted);">นักเตะ ' + (t.players ? t.players.length : 0) + ' คน</div>' +
+                '</div>' +
+              '</div>' +
+              '<div style="display:flex; gap:4px;">' +
+                '<button class="btn-xs edit-btn">แก้ไข</button>' +
+                '<button class="btn-red btn-xs del-btn">✕</button>' +
+              '</div>' +
+            '</div>';
+          item.querySelector('.edit-btn').onclick = function () { startEditTeam(t); };
+          item.querySelector('.del-btn').onclick = function () {
+            if (st.teams.length <= 2) { showToast('ต้องมีอย่างน้อย 2 ทีม'); return; }
+            update(function (draft) {
+              draft.teams = draft.teams.filter(function (x) { return x.id !== t.id; });
+            });
+          };
+          list.appendChild(item);
+        });
+      }
+
+      // Bind Header & Match events
+      $('sportSelect').addEventListener('change', function (e) {
+        const sportKey = e.target.value;
+        const preset = S.SPORT_PRESETS[sportKey] || S.SPORT_PRESETS.football;
+        update(function (st) {
+          st.live.sport = sportKey;
+          st.live.period = preset.periods[0];
+          st.live.timer.running = false;
+          st.live.timer.startedAt = null;
+          st.live.timer.direction = preset.countDirection;
+          st.live.timer.durationSeconds = preset.defaultDurationSec;
+          st.live.timer.baseSeconds = preset.countDirection === 'down' ? preset.defaultDurationSec : 0;
+          if (preset.hasShotClock) {
+            st.live.shotClock.running = false;
+            st.live.shotClock.startedAt = null;
+            st.live.shotClock.defaultSeconds = preset.shotClockDefaultSec || 12;
+            st.live.shotClock.baseSeconds = preset.shotClockDefaultSec || 12;
+          }
+          if (sportKey === 'basketball3x3') {
+            st.design.theme = '3x3';
+          }
+        });
+        showToast('เปลี่ยนโหมดเป็น ' + preset.label);
+      });
+
+      $('toggleOverlayBtn').addEventListener('click', function () {
+        update(function (st) { st.live.overlayVisible = !st.live.overlayVisible; });
+      });
+
+      $('swapSidesBtn').addEventListener('click', function () {
+        update(function (st) {
+          const tmp = st.live.home;
+          st.live.home = st.live.away;
+          st.live.away = tmp;
+        });
+      });
+
+      $('resetMatchBtn').addEventListener('click', function () {
+        update(function (st) {
+          const preset = S.SPORT_PRESETS[st.live.sport] || S.SPORT_PRESETS.football;
+          st.live.home.score = 0; st.live.home.fouls = 0; st.live.home.yellowCards = 0; st.live.home.redCards = 0; st.live.home.sets = 0;
+          st.live.away.score = 0; st.live.away.fouls = 0; st.live.away.yellowCards = 0; st.live.away.redCards = 0; st.live.away.sets = 0;
+          st.live.addedMinutes = 0;
+          st.live.period = preset.periods[0];
+          st.live.timer.running = false;
+          st.live.timer.startedAt = null;
+          st.live.timer.baseSeconds = st.live.timer.direction === 'down' ? preset.defaultDurationSec : 0;
+        });
+        showToast('รีเซ็ตแมตช์แล้ว');
+      });
+
+      // Timer actions
+      function toggleMainClock() {
+        update(function (st) {
+          const t = st.live.timer;
+          const now = Date.now();
+          if (t.running) {
+            t.baseSeconds = S.getTimerSeconds(t, now);
+            t.running = false;
+            t.startedAt = null;
+          } else {
+            t.startedAt = now;
+            t.running = true;
+          }
+          if (S.SPORT_PRESETS[st.live.sport]?.hasShotClock && st.live.shotClock) {
+            // Optional: leave shot clock independent so operator has exact control
+          }
+        });
+      }
+
+      $('clockPlayBtn').addEventListener('click', toggleMainClock);
+
+      $('clockResetBtn').addEventListener('click', function () {
+        update(function (st) {
+          const preset = S.SPORT_PRESETS[st.live.sport] || S.SPORT_PRESETS.football;
+          st.live.timer.running = false;
+          st.live.timer.startedAt = null;
+          st.live.timer.baseSeconds = st.live.timer.direction === 'down' ? (st.live.timer.durationSeconds || preset.defaultDurationSec) : 0;
+        });
+      });
+
+      $('clockEditBtn').addEventListener('click', function () {
+        const cur = S.formatMMSS(S.getTimerSeconds(currentState.live.timer));
+        const val = prompt('ตั้งเวลาใหม่ (รูปแบบ นาที:วินาที เช่น 45:00 หรือ 12:30)', cur);
+        if (!val) return;
+        const parts = val.trim().split(':');
+        let secs = 0;
+        if (parts.length === 2) {
+          secs = (parseInt(parts[0], 10) || 0) * 60 + (parseInt(parts[1], 10) || 0);
+        } else {
+          secs = (parseInt(parts[0], 10) || 0) * 60;
+        }
+        update(function (st) {
+          st.live.timer.baseSeconds = Math.max(0, secs);
+          if (st.live.timer.running) st.live.timer.startedAt = Date.now();
+        });
+      });
+
+      $('toggleDirBtn').addEventListener('click', function () {
+        update(function (st) {
+          const now = Date.now();
+          st.live.timer.baseSeconds = S.getTimerSeconds(st.live.timer, now);
+          if (st.live.timer.running) st.live.timer.startedAt = now;
+          st.live.timer.direction = st.live.timer.direction === 'down' ? 'up' : 'down';
+        });
+      });
+
+      $('addedMinusBtn').addEventListener('click', function () {
+        update(function (st) { st.live.addedMinutes = Math.max(0, (st.live.addedMinutes || 0) - 1); });
+      });
+      $('addedPlusBtn').addEventListener('click', function () {
+        update(function (st) { st.live.addedMinutes = (st.live.addedMinutes || 0) + 1; });
+      });
+
+      function nudgeClock(delta) {
+        update(function (st) {
+          const now = Date.now();
+          const cur = S.getTimerSeconds(st.live.timer, now);
+          st.live.timer.baseSeconds = Math.max(0, cur + delta);
+          if (st.live.timer.running) st.live.timer.startedAt = now;
+        });
+      }
+      $('clockMinus10Btn').addEventListener('click', function () { nudgeClock(-10); });
+      $('clockPlus10Btn').addEventListener('click', function () { nudgeClock(10); });
+
+      // Shot Clock
+      $('scPlayBtn').addEventListener('click', function () {
+        update(function (st) {
+          const sc = st.live.shotClock;
+          const now = Date.now();
+          if (sc.running) {
+            sc.baseSeconds = S.getShotClockSeconds(sc, now);
+            sc.running = false;
+            sc.startedAt = null;
+          } else {
+            sc.startedAt = now;
+            sc.running = true;
+          }
+        });
+      });
+      function resetShotClock(sec) {
+        update(function (st) {
+          st.live.shotClock.baseSeconds = sec;
+          st.live.shotClock.startedAt = st.live.shotClock.running ? Date.now() : null;
+        });
+      }
+      $('scReset12Btn').addEventListener('click', function () { resetShotClock(12); });
+      $('scReset14Btn').addEventListener('click', function () { resetShotClock(14); });
+      $('scReset24Btn').addEventListener('click', function () { resetShotClock(24); });
+
+      // FX Triggers
+      function buildGoalPayload(st, side, player, note, min) {
+        const team = st.live[side];
+        const isBasket = st.live.sport.indexOf('basketball') >= 0;
+        const isVolley = st.live.sport === 'volleyball';
+        return {
+          id: S.makeId('goal'),
+          side: side,
+          title: isBasket ? 'SCORE!' : (isVolley ? 'POINT!' : 'GOAL!'),
+          subtitle: [player, !isBasket && !isVolley ? min + "'" : '', note].filter(Boolean).join(' • ') || team.name,
+          teamName: team.name,
+          shortName: team.shortName,
+          color: team.color,
+          logo: team.logo || '',
+          homeShort: st.live.home.shortName,
+          homeScore: st.live.home.score || 0,
+          awayShort: st.live.away.shortName,
+          awayScore: st.live.away.score || 0,
+          triggeredAt: Date.now()
+        };
+      }
+
+      function scoreAndGoalFx(side) {
+        const player = $('fxPlayerSelect').value;
+        const note = $('fxCustomNote').value.trim();
+        const min = S.formatMinutesOnly(S.getTimerSeconds(currentState.live.timer));
+        update(function (st) {
+          st.live[side].score = (st.live[side].score || 0) + 1;
+          st.live.fx.goal = buildGoalPayload(st, side, player, note, min);
+        });
+        showToast('GOAL! ' + currentState.live[side].shortName + ' +1');
+      }
+
+      function triggerGoalFx(side) {
+        const player = $('fxPlayerSelect').value;
+        const note = $('fxCustomNote').value.trim();
+        const min = S.formatMinutesOnly(S.getTimerSeconds(currentState.live.timer));
+        update(function (st) {
+          st.live.fx.goal = buildGoalPayload(st, side, player, note, min);
+        });
+        showToast('ขึ้นป้าย GOAL! ' + currentState.live[side].shortName);
+      }
+
+      function triggerCardFx(side, cardType) {
+        const player = $('fxPlayerSelect').value;
+        const min = S.formatMinutesOnly(S.getTimerSeconds(currentState.live.timer));
+        update(function (st) {
+          const team = st.live[side];
+          if (cardType === 'yellow') team.yellowCards = (team.yellowCards || 0) + 1;
+          if (cardType === 'red') team.redCards = (team.redCards || 0) + 1;
+          st.live.fx.card = {
+            id: S.makeId('card'),
+            side: side,
+            cardType: cardType,
+            title: cardType === 'red' ? 'RED CARD' : 'YELLOW CARD',
+            subtitle: (player || team.name) + ' (' + min + "')",
+            teamName: team.name,
+            color: team.color,
+            triggeredAt: Date.now()
+          };
+        });
+      }
+
+      $('autoGoalToggleBtn').addEventListener('click', function () {
+        update(function (st) {
+          st.live.autoGoalOnScore = st.live.autoGoalOnScore === false ? true : false;
+        });
+      });
+
+      $('homeGoalQuickBtn').addEventListener('click', function () { scoreAndGoalFx('home'); });
+      $('awayGoalQuickBtn').addEventListener('click', function () { scoreAndGoalFx('away'); });
+      $('fxGoalHomeBtn').addEventListener('click', function () { triggerGoalFx('home'); });
+      $('fxGoalAwayBtn').addEventListener('click', function () { triggerGoalFx('away'); });
+      $('fxYellowHomeBtn').addEventListener('click', function () { triggerCardFx('home', 'yellow'); });
+      $('fxYellowAwayBtn').addEventListener('click', function () { triggerCardFx('away', 'yellow'); });
+      $('fxRedHomeBtn').addEventListener('click', function () { triggerCardFx('home', 'red'); });
+      $('fxRedAwayBtn').addEventListener('click', function () { triggerCardFx('away', 'red'); });
+
+      $('clearFxBtn').addEventListener('click', function () {
+        update(function (st) {
+          st.live.fx.goal = null;
+          st.live.fx.card = null;
+          st.live.fx.cardView = 'none';
+          st.live.fx.lowerThird.visible = false;
+        });
+      });
+
+      $('ltToggleBtn').addEventListener('click', function () {
+        update(function (st) {
+          st.live.fx.lowerThird.title = $('ltTitleInput').value;
+          st.live.fx.lowerThird.subtitle = $('ltSubInput').value;
+          st.live.fx.lowerThird.visible = !st.live.fx.lowerThird.visible;
+        });
+      });
+      $('ltTitleInput').addEventListener('change', function () {
+        update(function (st) { st.live.fx.lowerThird.title = $('ltTitleInput').value; });
+      });
+      $('ltSubInput').addEventListener('change', function () {
+        update(function (st) { st.live.fx.lowerThird.subtitle = $('ltSubInput').value; });
+      });
+
+      document.querySelectorAll('.card-view-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const view = btn.dataset.view;
+          update(function (st) { st.live.fx.cardView = view; });
+        });
+      });
+
+      // Tournament inputs
+      $('tournNameInput').addEventListener('change', function () {
+        update(function (st) { st.tournament.name = $('tournNameInput').value; });
+      });
+      $('tournSubInput').addEventListener('change', function () {
+        update(function (st) { st.tournament.subtitle = $('tournSubInput').value; });
+      });
+      $('tournVenueInput').addEventListener('change', function () {
+        update(function (st) { st.tournament.venue = $('tournVenueInput').value; });
+      });
+
+      $('addMatchBtn').addEventListener('click', function () {
+        const homeId = $('newMatchHome').value;
+        const awayId = $('newMatchAway').value;
+        if (!homeId || !awayId) return;
+        update(function (st) {
+          st.matches.push({
+            id: S.makeId('match'),
+            label: $('newMatchLabel').value.trim() || ('Match ' + (st.matches.length + 1)),
+            round: $('newMatchRound').value.trim() || st.tournament.subtitle || 'Group Stage',
+            homeTeamId: homeId,
+            awayTeamId: awayId,
+            homeScore: 0,
+            awayScore: 0,
+            status: 'upcoming'
+          });
+        });
+        $('newMatchLabel').value = '';
+        showToast('เพิ่มคู่แข่งขันแล้ว');
+      });
+
+      $('saveAndNextBtn').addEventListener('click', function () {
+        if (!currentState) return;
+        const matches = currentState.matches;
+        const curIdx = matches.findIndex(function (m) { return m.id === currentState.live.activeMatchId; });
+        update(function (st) {
+          if (curIdx >= 0 && st.matches[curIdx]) {
+            st.matches[curIdx].homeScore = st.live.home.score;
+            st.matches[curIdx].awayScore = st.live.away.score;
+            st.matches[curIdx].status = 'done';
+          }
+        });
+        const nextMatch = matches.find(function (m, idx) { return idx > curIdx && m.status !== 'done'; })
+          || matches.find(function (m) { return m.status === 'upcoming'; });
+        if (nextMatch) {
+          loadMatchToLive(nextMatch.id);
+        } else {
+          showToast('บันทึกผลคู่ล่าสุดแล้ว (ไม่มีคู่ถัดไป)');
+        }
+      });
+
+      // Quick Customize (Logo / Color / Name) right on Home & Away cards
+      const PRESET_COLORS = ['#e11d48', '#dc2626', '#f97316', '#eab308', '#10b981', '#0ea5e9', '#2563eb', '#7c3aed', '#111827', '#64748b'];
+
+      function applyLiveTeamPatch(side, patch) {
+        update(function (st) {
+          Object.assign(st.live[side], patch);
+          const tid = st.live[side].teamId;
+          if (tid) {
+            const tObj = st.teams.find(function (t) { return t.id === tid; });
+            if (tObj) Object.assign(tObj, patch);
+          }
+        });
+      }
+
+      ['home', 'away'].forEach(function (side) {
+        $(side + 'QuickColor').addEventListener('input', function (e) {
+          applyLiveTeamPatch(side, { color: e.target.value });
+        });
+        $(side + 'QuickToggleBtn').addEventListener('click', function () {
+          $(side + 'QuickDrawer').classList.toggle('open');
+        });
+        $(side + 'QuickShortInput').addEventListener('change', function (e) {
+          const v = e.target.value.trim().toUpperCase();
+          if (v) applyLiveTeamPatch(side, { shortName: v });
+        });
+        $(side + 'QuickNameInput').addEventListener('change', function (e) {
+          const v = e.target.value.trim();
+          if (v) applyLiveTeamPatch(side, { name: v });
+        });
+        $(side + 'QuickLogoUrl').addEventListener('change', function (e) {
+          const v = e.target.value.trim();
+          applyLiveTeamPatch(side, { logo: v });
+          showToast(v ? 'อัปเดตลิงก์โลโก้แล้ว' : 'ลบโลโก้แล้ว');
+        });
+        $(side + 'QuickClearLogoBtn').addEventListener('click', function () {
+          $(side + 'QuickLogoFile').value = '';
+          $(side + 'QuickLogoUrl').value = '';
+          applyLiveTeamPatch(side, { logo: '' });
+          showToast('ลบโลโก้แล้ว');
+        });
+        $(side + 'QuickLogoFile').addEventListener('change', function (e) {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          S.compressLogoFile(file, 240).then(function (dataUrl) {
+            applyLiveTeamPatch(side, { logo: dataUrl });
+            showToast('เปลี่ยนโลโก้ทีมเรียบร้อย');
+          }).catch(function () {
+            showToast('ไม่สามารถอ่านไฟล์รูปได้');
+          });
+        });
+
+        const swContainer = document.querySelector('.color-swatches[data-quick-side="' + side + '"]');
+        if (swContainer) {
+          PRESET_COLORS.forEach(function (c) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'color-swatch';
+            b.style.background = c;
+            b.title = c;
+            b.onclick = function () { applyLiveTeamPatch(side, { color: c }); };
+            swContainer.appendChild(b);
+          });
+        }
+      });
+
+      const formSwatches = $('teamFormSwatches');
+      PRESET_COLORS.forEach(function (c) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'color-swatch';
+        b.style.background = c;
+        b.title = c;
+        b.onclick = function () { $('teamColorInput').value = c; };
+        formSwatches.appendChild(b);
+      });
+
+      // Teams editor events
+      $('newTeamModeBtn').addEventListener('click', function () { startEditTeam(null); });
+      $('addPlayerRowBtn').addEventListener('click', function () {
+        draftPlayers.push({ number: '', name: '', pos: '' });
+        renderRosterEditor();
+      });
+      $('clearTeamLogoBtn').addEventListener('click', function () {
+        draftTeamLogo = '';
+        $('teamLogoFile').value = '';
+        $('teamLogoUrlInput').value = '';
+        updateTeamLogoPreview();
+        showToast('ลบโลโก้ชั่วคราวแล้ว กดบันทึกทีม');
+      });
+      $('teamLogoUrlInput').addEventListener('input', function (e) {
+        draftTeamLogo = e.target.value.trim();
+        updateTeamLogoPreview();
+      });
+      $('teamLogoFile').addEventListener('change', function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        S.compressLogoFile(file, 240).then(function (dataUrl) {
+          draftTeamLogo = dataUrl;
+          $('teamLogoUrlInput').value = '';
+          updateTeamLogoPreview();
+          showToast('อัปโหลดโลโก้พร้อมบันทึกแล้ว');
+        }).catch(function () {
+          showToast('ไม่สามารถอ่านไฟล์รูปได้');
+        });
+      });
+
+      $('saveTeamBtn').addEventListener('click', function () {
+        const name = $('teamNameInput').value.trim();
+        const shortName = ($('teamShortInput').value.trim() || name.slice(0, 3)).toUpperCase();
+        const color = $('teamColorInput').value || '#3b82f6';
+        if (!name) { showToast('กรุณาใส่ชื่อทีม'); return; }
+
+        const cleanPlayers = draftPlayers.filter(function (p) { return p.name.trim() !== ''; });
+        update(function (st) {
+          if (editingTeamId) {
+            const t = st.teams.find(function (x) { return x.id === editingTeamId; });
+            if (t) {
+              t.name = name;
+              t.shortName = shortName;
+              t.color = color;
+              t.logo = draftTeamLogo;
+              t.players = cleanPlayers;
+            }
+            // Also live-update if this team is currently on pitch
+            ['home', 'away'].forEach(function (side) {
+              if (st.live[side].teamId === editingTeamId) {
+                loadTeamIntoSide(st.live[side], t);
+              }
+            });
+          } else {
+            st.teams.push({
+              id: S.makeId('team'),
+              name: name,
+              shortName: shortName,
+              color: color,
+              logo: draftTeamLogo,
+              players: cleanPlayers
+            });
+          }
+        });
+        startEditTeam(null);
+        showToast('บันทึกข้อมูลทีมแล้ว');
+      });
+
+      // Design & Setup events
+      let selectedCpngKey = 'homeScore';
+      let isDraggingCpngPin = false;
+
+      function renderCustomPngEditor(st) {
+        if (isDraggingCpngPin) return;
+        const cpng = S.ensureCustomPngConfig(st.design);
+        const hasImg = !!cpng.imageUrl;
+        $('clearCustomPngBtn').style.display = hasImg ? 'inline-flex' : 'none';
+        $('customPngEditorBody').style.display = hasImg ? 'flex' : 'none';
+        if (!hasImg) return;
+
+        $('cpngFitMode').value = cpng.fitMode || 'bar';
+        $('cpngNameFormat').value = cpng.nameFormat || 'short';
+        $('cpngBarWidthRow').style.display = cpng.fitMode === 'fullscreen' ? 'none' : 'block';
+        $('cpngBarWidthRange').value = cpng.barWidth || 860;
+        $('cpngBarWidthVal').textContent = (cpng.barWidth || 860) + 'px';
+
+        const previewImg = $('pngPreviewImg');
+        if (previewImg.getAttribute('src') !== cpng.imageUrl) {
+          previewImg.src = cpng.imageUrl;
+        }
+
+        const canvas = $('pngStageCanvas');
+        canvas.querySelectorAll('.png-drag-pin').forEach(function (n) { n.remove(); });
+
+        const pills = $('cpngElPills');
+        pills.innerHTML = '';
+
+        const keys = Object.keys(cpng.elements);
+        if (!cpng.elements[selectedCpngKey]) selectedCpngKey = keys[0];
+
+        const sampleValues = {
+          homeLogo: (st.live.home.shortName || 'H') + ' 🖼️',
+          awayLogo: (st.live.away.shortName || 'A') + ' 🖼️',
+          homeName: cpng.nameFormat === 'full' ? st.live.home.name : st.live.home.shortName,
+          awayName: cpng.nameFormat === 'full' ? st.live.away.name : st.live.away.shortName,
+          homeScore: String(st.live.home.score || 0),
+          awayScore: String(st.live.away.score || 0),
+          period: st.live.period || '1H',
+          clock: S.formatMMSS(S.getTimerSeconds(st.live.timer))
+        };
+
+        keys.forEach(function (k) {
+          const cfg = cpng.elements[k];
+          const pill = document.createElement('button');
+          pill.type = 'button';
+          pill.className = 'el-pill-btn' + (k === selectedCpngKey ? ' active' : '') + (!cfg.visible ? ' hidden-el' : '');
+          pill.textContent = cfg.label || k;
+          pill.onclick = function () {
+            selectedCpngKey = k;
+            renderCustomPngEditor(currentState);
+          };
+          pills.appendChild(pill);
+
+          if (cfg.visible) {
+            const pin = document.createElement('div');
+            pin.className = 'png-drag-pin' + (k === selectedCpngKey ? ' selected' : '');
+            pin.style.left = cfg.x + '%';
+            pin.style.top = cfg.y + '%';
+            pin.style.color = cfg.color || '#ffffff';
+            pin.style.fontSize = Math.max(9, Math.min(18, Math.round((cfg.size || 24) * 0.45))) + 'px';
+            pin.textContent = sampleValues[k] || k;
+            pin.title = 'ลากเพื่อย้าย ' + (cfg.label || k);
+
+            pin.addEventListener('pointerdown', function (ev) {
+              ev.preventDefault();
+              selectedCpngKey = k;
+              isDraggingCpngPin = true;
+              pin.classList.add('dragging');
+              const rect = canvas.getBoundingClientRect();
+
+              function onMove(moveEv) {
+                const nx = Math.max(0, Math.min(100, ((moveEv.clientX - rect.left) / rect.width) * 100));
+                const ny = Math.max(0, Math.min(100, ((moveEv.clientY - rect.top) / rect.height) * 100));
+                pin.style.left = nx.toFixed(1) + '%';
+                pin.style.top = ny.toFixed(1) + '%';
+                $('cpngElX').value = nx.toFixed(1);
+                $('cpngElXVal').textContent = nx.toFixed(1) + '%';
+                $('cpngElY').value = ny.toFixed(1);
+                $('cpngElYVal').textContent = ny.toFixed(1) + '%';
+              }
+
+              function onUp(upEv) {
+                window.removeEventListener('pointermove', onMove);
+                window.removeEventListener('pointerup', onUp);
+                isDraggingCpngPin = false;
+                pin.classList.remove('dragging');
+                const fx = Math.max(0, Math.min(100, Number((((upEv.clientX - rect.left) / rect.width) * 100).toFixed(1))));
+                const fy = Math.max(0, Math.min(100, Number((((upEv.clientY - rect.top) / rect.height) * 100).toFixed(1))));
+                update(function (draft) {
+                  const dCfg = S.ensureCustomPngConfig(draft.design);
+                  dCfg.elements[k].x = fx;
+                  dCfg.elements[k].y = fy;
+                });
+              }
+
+              window.addEventListener('pointermove', onMove);
+              window.addEventListener('pointerup', onUp);
+            });
+
+            canvas.appendChild(pin);
+          }
+        });
+
+        const selCfg = cpng.elements[selectedCpngKey];
+        if (selCfg) {
+          $('cpngSelectedLabel').textContent = selCfg.label || selectedCpngKey;
+          $('cpngElVisible').checked = !!selCfg.visible;
+          $('cpngElSize').value = selCfg.size || 24;
+          $('cpngElSizeVal').textContent = (selCfg.size || 24) + 'px';
+          $('cpngElColorWrap').style.display = (selectedCpngKey === 'homeLogo' || selectedCpngKey === 'awayLogo') ? 'none' : 'block';
+          $('cpngElColor').value = selCfg.color || '#ffffff';
+          $('cpngElX').value = selCfg.x ?? 50;
+          $('cpngElXVal').textContent = (selCfg.x ?? 50) + '%';
+          $('cpngElY').value = selCfg.y ?? 50;
+          $('cpngElYVal').textContent = (selCfg.y ?? 50) + '%';
+        }
+      }
+
+      $('customPngFile').addEventListener('change', function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        showToast('กำลังนำเข้าไฟล์ PNG...');
+        S.processAndUploadTemplate(file).then(function (res) {
+          update(function (st) {
+            const cpng = S.ensureCustomPngConfig(st.design);
+            cpng.imageUrl = res.imageUrl;
+            cpng.naturalWidth = res.naturalWidth;
+            cpng.naturalHeight = res.naturalHeight;
+            if (res.naturalWidth >= 1500 && res.naturalHeight >= 850) {
+              cpng.fitMode = 'fullscreen';
+            } else {
+              cpng.fitMode = 'bar';
+              cpng.barWidth = Math.max(460, Math.min(1400, res.naturalWidth));
+            }
+            st.design.theme = 'custom-png';
+          });
+          showToast('นำเข้าแบบสกอร์บอร์ด PNG สำเร็จ!');
+        }).catch(function () {
+          showToast('ไม่สามารถอ่านไฟล์รูปได้');
+        });
+      });
+
+      $('clearCustomPngBtn').addEventListener('click', function () {
+        $('customPngFile').value = '';
+        update(function (st) {
+          const cpng = S.ensureCustomPngConfig(st.design);
+          cpng.imageUrl = '';
+          if (st.design.theme === 'custom-png') st.design.theme = 'broadcast';
+        });
+        showToast('ลบไฟล์ PNG แล้ว');
+      });
+
+      $('resetCustomLayoutBtn').addEventListener('click', function () {
+        update(function (st) {
+          const cpng = S.ensureCustomPngConfig(st.design);
+          const def = S.createDefaultCustomPng();
+          cpng.elements = def.elements;
+        });
+        showToast('รีเซ็ตตำแหน่งบน PNG แล้ว');
+      });
+
+      $('cpngFitMode').addEventListener('change', function (e) {
+        update(function (st) { S.ensureCustomPngConfig(st.design).fitMode = e.target.value; });
+      });
+      $('cpngNameFormat').addEventListener('change', function (e) {
+        update(function (st) { S.ensureCustomPngConfig(st.design).nameFormat = e.target.value; });
+      });
+      $('cpngBarWidthRange').addEventListener('input', function (e) {
+        update(function (st) { S.ensureCustomPngConfig(st.design).barWidth = parseInt(e.target.value, 10); });
+      });
+
+      $('cpngElVisible').addEventListener('change', function (e) {
+        update(function (st) {
+          S.ensureCustomPngConfig(st.design).elements[selectedCpngKey].visible = e.target.checked;
+        });
+      });
+      $('cpngElSize').addEventListener('input', function (e) {
+        update(function (st) {
+          S.ensureCustomPngConfig(st.design).elements[selectedCpngKey].size = parseInt(e.target.value, 10);
+        });
+      });
+      $('cpngElColor').addEventListener('input', function (e) {
+        update(function (st) {
+          S.ensureCustomPngConfig(st.design).elements[selectedCpngKey].color = e.target.value;
+        });
+      });
+      $('cpngElX').addEventListener('input', function (e) {
+        update(function (st) {
+          S.ensureCustomPngConfig(st.design).elements[selectedCpngKey].x = parseFloat(e.target.value);
+        });
+      });
+      $('cpngElY').addEventListener('input', function (e) {
+        update(function (st) {
+          S.ensureCustomPngConfig(st.design).elements[selectedCpngKey].y = parseFloat(e.target.value);
+        });
+      });
+
+      $('designThemeSelect').addEventListener('change', function (e) {
+        update(function (st) { st.design.theme = e.target.value; });
+      });
+      $('designPosSelect').addEventListener('change', function (e) {
+        update(function (st) { st.design.position = e.target.value; });
+      });
+      $('designScaleRange').addEventListener('input', function (e) {
+        update(function (st) { st.design.scale = parseInt(e.target.value, 10); });
+      });
+      $('designOffsetXRange').addEventListener('input', function (e) {
+        update(function (st) { st.design.offsetX = parseInt(e.target.value, 10); });
+      });
+      $('designOffsetYRange').addEventListener('input', function (e) {
+        update(function (st) { st.design.offsetY = parseInt(e.target.value, 10); });
+      });
+      $('chkShowLogos').addEventListener('change', function (e) {
+        update(function (st) { st.design.showLogos = e.target.checked; });
+      });
+      $('chkShowCards').addEventListener('change', function (e) {
+        update(function (st) { st.design.showCards = e.target.checked; });
+      });
+      $('chkShowTourn').addEventListener('change', function (e) {
+        update(function (st) { st.design.showTournamentBar = e.target.checked; });
+      });
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () { showToast('คัดลอก URL แล้ว'); });
+        } else {
+          const inp = document.createElement('input');
+          inp.value = text;
+          document.body.appendChild(inp);
+          inp.select();
+          document.execCommand('copy');
+          inp.remove();
+          showToast('คัดลอก URL แล้ว');
+        }
+      }
+      $('copyOverlayUrlBtn').addEventListener('click', function () { copyText($('overlayUrlInput').value); });
+      $('copyDockUrlBtn').addEventListener('click', function () { copyText($('dockUrlInput').value); });
+      $('previewOverlayBtn').addEventListener('click', function () {
+        window.open($('overlayUrlInput').value, '_blank');
+      });
+
+      $('exportJsonBtn').addEventListener('click', function () {
+        const blob = new Blob([JSON.stringify(currentState, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'tournament-scoreboard-backup.json';
+        a.click();
+      });
+
+      $('importJsonInput').addEventListener('change', function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const r = new FileReader();
+        r.onload = function () {
+          try {
+            const parsed = JSON.parse(r.result);
+            if (!parsed.live || !parsed.teams) throw new Error('Invalid');
+            sync.replaceState(parsed);
+            showToast('นำเข้าข้อมูลสำเร็จ');
+          } catch (err) {
+            showToast('ไฟล์ JSON ไม่ถูกต้อง');
+          }
+        };
+        r.readAsText(file);
+      });
+
+      $('factoryResetBtn').addEventListener('click', function () {
+        if (confirm('ต้องการล้างข้อมูลทัวร์นาเมนต์และคะแนนทั้งหมดกลับเป็นค่าเริ่มต้นหรือไม่?')) {
+          sync.replaceState(S.createDefaultState());
+          showToast('รีเซ็ตเป็นค่าเริ่มต้นแล้ว');
+        }
+      });
+
+      // Spacebar shortcut for Play/Pause clock
+      window.addEventListener('keydown', function (e) {
+        const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          toggleMainClock();
+        }
+      });
+
+      startEditTeam(null);
+      sync.init();
+      setInterval(renderClockTick, 100);
+    })();
+  </script>
+</body>
+</html>

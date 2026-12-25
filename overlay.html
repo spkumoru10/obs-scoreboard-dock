@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <title>OBS Sport Scoreboard Overlay (1920x1080)</title>
+  <link rel="stylesheet" href="overlay.css" />
+</head>
+<body>
+  <div id="stage">
+    <!-- SCOREBUG ANCHOR -->
+    <div id="scorebugAnchor">
+      <div id="scorebug" class="scorebug theme-broadcast">
+        <div id="tournPill" class="tourn-pill">
+          <span class="live-dot"></span>
+          <span id="tournText">PEPS CUP 2026</span>
+        </div>
+
+        <div class="bug-main">
+          <!-- HOME -->
+          <div class="team-seg home">
+            <div id="homeBar" class="team-bar"></div>
+            <img id="homeLogo" class="team-logo" alt="" style="display:none;" />
+            <span id="homeCode" class="team-code">BKK</span>
+            <div id="homeRedPips" class="red-card-pips"></div>
+          </div>
+
+          <!-- SCORE -->
+          <div class="score-center">
+            <span id="homeScore" class="score-num">0</span>
+            <span class="score-sep">-</span>
+            <span id="awayScore" class="score-num">0</span>
+          </div>
+
+          <!-- AWAY -->
+          <div class="team-seg away">
+            <div id="awayBar" class="team-bar"></div>
+            <img id="awayLogo" class="team-logo" alt="" style="display:none;" />
+            <span id="awayCode" class="team-code">CMU</span>
+            <div id="awayRedPips" class="red-card-pips"></div>
+          </div>
+
+          <!-- CLOCK -->
+          <div class="clock-seg">
+            <span id="periodTag" class="period-tag">1H</span>
+            <span id="clockDigits" class="clock-digits">00:00</span>
+            <span id="addedTag" class="added-tag" style="display:none;">+1'</span>
+          </div>
+
+          <!-- SHOT CLOCK (Basketball) -->
+          <div id="shotClockSeg" class="shotclock-seg" style="display:none;">12</div>
+
+          <!-- GOAL! LIGHT SWEEP ON SCOREBOARD -->
+          <div id="scorebugGoalOverlay" class="bug-goal-overlay">
+            <img id="bugGoalLogo" class="bug-goal-logo" alt="" style="display:none;" />
+            <div id="bugGoalBadge" class="bug-goal-badge" style="display:none;"></div>
+            <div class="bug-goal-text">
+              <span id="bugGoalTitle" class="bug-goal-title">GOAL!</span>
+              <span id="bugGoalTeam" class="bug-goal-team"></span>
+            </div>
+            <span id="bugGoalScore" class="bug-goal-score">1 - 0</span>
+          </div>
+        </div>
+
+        <div id="bugSubbar" class="bug-subbar" style="display:none;"></div>
+      </div>
+
+      <!-- CUSTOM PNG SCOREBOARD TEMPLATE -->
+      <div id="customScorebugWrap" class="custom-png-wrap">
+        <img id="customPngImg" class="custom-png-bg" alt="" />
+        <img id="cEl_homeLogo" class="custom-el is-logo" alt="" />
+        <div id="cEl_homeName" class="custom-el"></div>
+        <div id="cEl_homeScore" class="custom-el is-score"></div>
+        <div id="cEl_awayScore" class="custom-el is-score"></div>
+        <div id="cEl_awayName" class="custom-el"></div>
+        <img id="cEl_awayLogo" class="custom-el is-logo" alt="" />
+        <div id="cEl_period" class="custom-el"></div>
+        <div id="cEl_clock" class="custom-el is-clock"></div>
+
+        <!-- GOAL! LIGHT SWEEP ON CUSTOM PNG SCOREBOARD -->
+        <div id="customGoalOverlay" class="bug-goal-overlay">
+          <img id="customGoalLogo" class="bug-goal-logo" alt="" style="display:none;" />
+          <div id="customGoalBadge" class="bug-goal-badge" style="display:none;"></div>
+          <div class="bug-goal-text">
+            <span id="customGoalTitle" class="bug-goal-title">GOAL!</span>
+            <span id="customGoalTeam" class="bug-goal-team"></span>
+          </div>
+          <span id="customGoalScore" class="bug-goal-score">1 - 0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- CARD TOAST -->
+    <div id="cardToast">
+      <div class="card-toast-box">
+        <div id="cardIcon" class="card-icon yellow"></div>
+        <div>
+          <div id="cardTitle" style="font-size:15px; font-weight:800; letter-spacing:0.5px;">YELLOW CARD</div>
+          <div id="cardSub" style="font-size:14px; color:#cbd5e1;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- GOAL / SCORE FX BANNER -->
+    <div id="goalBanner">
+      <div id="goalCard" class="goal-card">
+        <div id="goalSweep" class="goal-accent-sweep"></div>
+        <img id="goalLogo" class="goal-logo" alt="" style="display:none;" />
+        <div id="goalBadgeFallback" class="goal-badge-fallback" style="display:none;"></div>
+        <div class="goal-text-wrap">
+          <div id="goalHeadline" class="goal-headline">GOAL!</div>
+          <div id="goalSub" class="goal-sub"></div>
+        </div>
+        <div id="goalScorePill" class="goal-score-pill"></div>
+      </div>
+    </div>
+
+    <!-- LOWER THIRD -->
+    <div id="lowerThird">
+      <div class="lt-box">
+        <div id="ltTitle" class="lt-title"></div>
+        <div id="ltSub" class="lt-sub"></div>
+      </div>
+    </div>
+
+    <!-- FULL SCREEN GRAPHIC CARD -->
+    <div id="fullCardOverlay">
+      <div id="fullCardPanel" class="fc-panel"></div>
+    </div>
+  </div>
+
+  <script src="shared.js"></script>
+  <script>
+    (function () {
+      const S = window.ScoreboardShared;
+      let state = null;
+      let prevHomeScore = null;
+      let prevAwayScore = null;
+      let lastGoalId = null;
+      let lastCardId = null;
+      let goalVisibleUntil = 0;
+      let cardVisibleUntil = 0;
+
+      const $ = function (id) { return document.getElementById(id); };
+
+      function popScore(el) {
+        el.classList.remove('pop');
+        void el.offsetWidth;
+        el.classList.add('pop');
+        setTimeout(function () { el.classList.remove('pop'); }, 350);
+      }
+
+      function renderRedPips(container, count) {
+        container.innerHTML = '';
+        const n = Math.min(5, count || 0);
+        for (let i = 0; i < n; i++) {
+          const d = document.createElement('span');
+          d.className = 'rc-pip';
+          container.appendChild(d);
+        }
+      }
+
+      function applyAnchorPosition(design) {
+        const anchor = $('scorebugAnchor');
+        const bug = $('scorebug');
+        const customWrap = $('customScorebugWrap');
+        const cpng = S.ensureCustomPngConfig(design);
+        const isCustomFullscreen = design.theme === 'custom-png' && !!cpng.imageUrl && cpng.fitMode === 'fullscreen';
+
+        const pos = design.position || 'top-left';
+        const ox = design.offsetX ?? 36;
+        const oy = design.offsetY ?? 28;
+        const scale = (design.scale || 100) / 100;
+
+        anchor.style.top = '';
+        anchor.style.bottom = '';
+        anchor.style.left = '';
+        anchor.style.right = '';
+        anchor.style.transform = '';
+
+        if (isCustomFullscreen) {
+          anchor.style.top = '0px';
+          anchor.style.left = '0px';
+          customWrap.style.transform = 'scale(1)';
+          return;
+        }
+
+        if (pos === 'top-left') {
+          anchor.style.top = oy + 'px';
+          anchor.style.left = ox + 'px';
+          bug.style.transformOrigin = 'top left';
+          customWrap.style.transformOrigin = 'top left';
+        } else if (pos === 'top-right') {
+          anchor.style.top = oy + 'px';
+          anchor.style.right = ox + 'px';
+          bug.style.transformOrigin = 'top right';
+          customWrap.style.transformOrigin = 'top right';
+        } else if (pos === 'top-center') {
+          anchor.style.top = oy + 'px';
+          anchor.style.left = '50%';
+          anchor.style.transform = 'translateX(-50%)';
+          bug.style.transformOrigin = 'top center';
+          customWrap.style.transformOrigin = 'top center';
+        } else if (pos === 'bottom-center') {
+          anchor.style.bottom = oy + 'px';
+          anchor.style.left = '50%';
+          anchor.style.transform = 'translateX(-50%)';
+          bug.style.transformOrigin = 'bottom center';
+          customWrap.style.transformOrigin = 'bottom center';
+        }
+        bug.style.transform = 'scale(' + scale + ')';
+        customWrap.style.transform = 'scale(' + scale + ')';
+      }
+
+      function renderCustomPngScoreboard(st, cpng) {
+        const wrap = $('customScorebugWrap');
+        const live = st.live;
+        const design = st.design || {};
+        const isFullscreen = cpng.fitMode === 'fullscreen';
+        wrap.classList.toggle('is-fullscreen', isFullscreen);
+
+        if (isFullscreen) {
+          wrap.style.width = '1920px';
+          wrap.style.height = '1080px';
+        } else {
+          const bw = Number(cpng.barWidth) || 860;
+          const nw = Number(cpng.naturalWidth) || 960;
+          const nh = Number(cpng.naturalHeight) || 110;
+          const bh = Math.round(bw * (nh / nw));
+          wrap.style.width = bw + 'px';
+          wrap.style.height = bh + 'px';
+        }
+
+        const bg = $('customPngImg');
+        if (bg.getAttribute('src') !== cpng.imageUrl) {
+          bg.src = cpng.imageUrl;
+        }
+
+        const els = cpng.elements || {};
+        function placeEl(key, isLogo) {
+          const cfg = els[key] || {};
+          const dom = $('cEl_' + key);
+          if (!dom) return;
+          if (!cfg.visible) {
+            dom.style.display = 'none';
+            return;
+          }
+          dom.style.left = (cfg.x ?? 50) + '%';
+          dom.style.top = (cfg.y ?? 50) + '%';
+          if (isLogo) {
+            const showL = design.showLogos !== false;
+            const logoSrc = key === 'homeLogo' ? live.home.logo : live.away.logo;
+            if (!showL || !logoSrc) {
+              dom.style.display = 'none';
+              return;
+            }
+            dom.style.display = 'block';
+            dom.src = logoSrc;
+            dom.style.width = (cfg.size || 42) + 'px';
+            dom.style.height = (cfg.size || 42) + 'px';
+          } else {
+            dom.style.display = 'block';
+            dom.style.fontSize = (cfg.size || 24) + 'px';
+            dom.style.color = cfg.color || '#ffffff';
+          }
+        }
+
+        placeEl('homeLogo', true);
+        placeEl('awayLogo', true);
+        placeEl('homeName', false);
+        placeEl('awayName', false);
+        placeEl('homeScore', false);
+        placeEl('awayScore', false);
+        placeEl('period', false);
+        placeEl('clock', false);
+
+        const useFull = cpng.nameFormat === 'full';
+        $('cEl_homeName').textContent = useFull ? (live.home.name || live.home.shortName) : (live.home.shortName || 'HOM');
+        $('cEl_awayName').textContent = useFull ? (live.away.name || live.away.shortName) : (live.away.shortName || 'AWY');
+        $('cEl_homeScore').textContent = live.home.score || 0;
+        $('cEl_awayScore').textContent = live.away.score || 0;
+        $('cEl_period').textContent = live.period || '1H';
+      }
+
+      function hexToRgba(hex, alpha) {
+        const clean = String(hex || '').replace('#', '');
+        if (clean.length === 3) {
+          const r = parseInt(clean[0] + clean[0], 16);
+          const g = parseInt(clean[1] + clean[1], 16);
+          const b = parseInt(clean[2] + clean[2], 16);
+          return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+        }
+        if (clean.length === 6) {
+          const r = parseInt(clean.slice(0, 2), 16);
+          const g = parseInt(clean.slice(2, 4), 16);
+          const b = parseInt(clean.slice(4, 6), 16);
+          return 'rgba(' + r + ',' + g + ',' + b + ',' + alpha + ')';
+        }
+        return 'rgba(59,130,246,' + alpha + ')';
+      }
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+
+      function renderTeamBadgeOrLogo(team, cssLogo, cssBadge) {
+        if (team.logo) {
+          return '<img class="' + cssLogo + '" src="' + team.logo + '" alt="" />';
+        }
+        return '<div class="' + cssBadge + '" style="background:' + escapeHtml(team.color || '#3b82f6') + '">' +
+          escapeHtml((team.shortName || 'T').slice(0, 3)) + '</div>';
+      }
+
+      function renderFullCard(st) {
+        const overlay = $('fullCardOverlay');
+        const panel = $('fullCardPanel');
+        const view = st.live.fx.cardView || 'none';
+        if (view === 'none') {
+          overlay.classList.remove('show');
+          return;
+        }
+        overlay.classList.add('show');
+
+        const h = st.live.home;
+        const a = st.live.away;
+        const tourn = st.tournament || {};
+
+        if (view === 'matchup' || view === 'halftime') {
+          const isHT = view === 'halftime';
+          panel.innerHTML =
+            '<div class="fc-header">' +
+              '<div class="fc-tourn">' + escapeHtml(tourn.name) + (tourn.subtitle ? ' • ' + escapeHtml(tourn.subtitle) : '') + '</div>' +
+              '<div class="fc-title">' + (isHT ? escapeHtml(st.live.period) + ' SCORE SUMMARY' : 'MATCHUP PREVIEW') + '</div>' +
+            '</div>' +
+            '<div class="matchup-grid">' +
+              '<div class="mu-team">' +
+                renderTeamBadgeOrLogo(h, 'mu-logo', 'mu-badge') +
+                '<div class="mu-name">' + escapeHtml(h.name) + '</div>' +
+              '</div>' +
+              '<div>' +
+                (isHT
+                  ? '<div class="mu-score">' + (h.score || 0) + ' - ' + (a.score || 0) + '</div>'
+                  : '<div class="mu-vs">VS</div>') +
+                (tourn.venue ? '<div style="margin-top:12px; color:#94a3b8; font-size:18px;">📍 ' + escapeHtml(tourn.venue) + '</div>' : '') +
+              '</div>' +
+              '<div class="mu-team">' +
+                renderTeamBadgeOrLogo(a, 'mu-logo', 'mu-badge') +
+                '<div class="mu-name">' + escapeHtml(a.name) + '</div>' +
+              '</div>' +
+            '</div>';
+        } else if (view === 'lineup') {
+          const hObj = st.teams.find(function (t) { return t.id === h.teamId; }) || { players: [] };
+          const aObj = st.teams.find(function (t) { return t.id === a.teamId; }) || { players: [] };
+          function buildList(players) {
+            if (!players || !players.length) return '<div style="color:#94a3b8; padding:12px 0;">ยังไม่มีรายชื่อผู้เล่น</div>';
+            return players.slice(0, 11).map(function (pl) {
+              return '<div class="player-item">' +
+                '<span class="player-num">#' + escapeHtml(pl.number || '-') + '</span>' +
+                '<span style="flex:1; font-weight:600;">' + escapeHtml(pl.name) + '</span>' +
+                '<span style="color:#94a3b8; font-size:14px;">' + escapeHtml(pl.pos || '') + '</span>' +
+              '</div>';
+            }).join('');
+          }
+          panel.innerHTML =
+            '<div class="fc-header">' +
+              '<div class="fc-tourn">' + escapeHtml(tourn.name) + '</div>' +
+              '<div class="fc-title">STARTING LINEUPS</div>' +
+            '</div>' +
+            '<div class="lineup-grid">' +
+              '<div class="lineup-col">' +
+                '<div class="lineup-team-title" style="border-color:' + escapeHtml(h.color) + '">' + escapeHtml(h.name) + '</div>' +
+                buildList(hObj.players) +
+              '</div>' +
+              '<div class="lineup-col">' +
+                '<div class="lineup-team-title" style="border-color:' + escapeHtml(a.color) + '">' + escapeHtml(a.name) + '</div>' +
+                buildList(aObj.players) +
+              '</div>' +
+            '</div>';
+        } else if (view === 'schedule') {
+          const rows = (st.matches || []).slice(0, 6).map(function (m) {
+            const ht = st.teams.find(function (t) { return t.id === m.homeTeamId; }) || { shortName: 'HOM' };
+            const at = st.teams.find(function (t) { return t.id === m.awayTeamId; }) || { shortName: 'AWY' };
+            const scoreOrVs = m.status === 'upcoming' ? 'VS' : ((m.homeScore || 0) + ' - ' + (m.awayScore || 0));
+            const statusColor = m.status === 'live' ? '#34d399' : (m.status === 'done' ? '#94a3b8' : '#60a5fa');
+            return '<div class="sched-row">' +
+              '<span style="font-size:16px; color:#94a3b8;">' + escapeHtml(m.label) + '</span>' +
+              '<span style="text-align:right;">' + escapeHtml(ht.shortName) + '</span>' +
+              '<span style="text-align:center; font-family:JetBrains Mono,monospace; background:rgba(255,255,255,0.08); padding:4px 8px; border-radius:6px;">' + scoreOrVs + '</span>' +
+              '<span>' + escapeHtml(at.shortName) + '</span>' +
+              '<span style="text-align:right; font-size:15px; text-transform:uppercase; color:' + statusColor + ';">' + escapeHtml(m.status) + '</span>' +
+            '</div>';
+          }).join('');
+          panel.innerHTML =
+            '<div class="fc-header">' +
+              '<div class="fc-tourn">' + escapeHtml(tourn.name) + '</div>' +
+              '<div class="fc-title">TOURNAMENT SCHEDULE</div>' +
+            '</div>' +
+            '<div class="sched-list">' + rows + '</div>';
+        }
+      }
+
+      function renderState(st) {
+        state = st;
+        const live = st.live;
+        const design = st.design || {};
+        const preset = S.SPORT_PRESETS[live.sport] || S.SPORT_PRESETS.football;
+
+        $('stage').classList.toggle('is-hidden', !live.overlayVisible);
+
+        // Theme & positioning
+        const cpng = S.ensureCustomPngConfig(design);
+        const useCustomPng = design.theme === 'custom-png' && !!cpng.imageUrl;
+        const bug = $('scorebug');
+        const customWrap = $('customScorebugWrap');
+
+        bug.style.display = useCustomPng ? 'none' : 'inline-flex';
+        customWrap.classList.toggle('active', useCustomPng);
+        bug.className = 'scorebug theme-' + (useCustomPng ? 'broadcast' : (design.theme || 'broadcast'));
+        applyAnchorPosition(design);
+
+        if (useCustomPng) {
+          renderCustomPngScoreboard(st, cpng);
+        }
+
+        // Tournament pill
+        $('tournPill').style.display = design.showTournamentBar ? 'inline-flex' : 'none';
+        $('tournText').textContent = [st.tournament.name, st.tournament.subtitle].filter(Boolean).join(' • ');
+
+        // Home & Away
+        const hColor = live.home.color || '#e11d48';
+        const aColor = live.away.color || '#2563eb';
+        $('homeBar').style.background = hColor;
+        $('awayBar').style.background = aColor;
+        document.querySelector('.team-seg.home').style.background =
+          'linear-gradient(90deg, ' + hexToRgba(hColor, 0.34) + ' 0%, transparent 90%)';
+        document.querySelector('.team-seg.away').style.background =
+          'linear-gradient(270deg, ' + hexToRgba(aColor, 0.34) + ' 0%, transparent 90%)';
+        $('homeCode').textContent = live.home.shortName || 'HOM';
+        $('awayCode').textContent = live.away.shortName || 'AWY';
+
+        const hLogo = $('homeLogo');
+        if (design.showLogos && live.home.logo) {
+          hLogo.src = live.home.logo;
+          hLogo.style.display = 'block';
+        } else {
+          hLogo.style.display = 'none';
+        }
+        const aLogo = $('awayLogo');
+        if (design.showLogos && live.away.logo) {
+          aLogo.src = live.away.logo;
+          aLogo.style.display = 'block';
+        } else {
+          aLogo.style.display = 'none';
+        }
+
+        const hScoreEl = $('homeScore');
+        const aScoreEl = $('awayScore');
+        const hVal = live.home.score || 0;
+        const aVal = live.away.score || 0;
+        if (prevHomeScore !== null && prevHomeScore !== hVal) {
+          popScore(hScoreEl);
+          popScore($('cEl_homeScore'));
+        }
+        if (prevAwayScore !== null && prevAwayScore !== aVal) {
+          popScore(aScoreEl);
+          popScore($('cEl_awayScore'));
+        }
+        prevHomeScore = hVal;
+        prevAwayScore = aVal;
+        hScoreEl.textContent = hVal;
+        aScoreEl.textContent = aVal;
+
+        // Red card pips
+        if (design.showCards && preset.hasCards) {
+          renderRedPips($('homeRedPips'), live.home.redCards);
+          renderRedPips($('awayRedPips'), live.away.redCards);
+        } else {
+          $('homeRedPips').innerHTML = '';
+          $('awayRedPips').innerHTML = '';
+        }
+
+        // Subbar (Fouls or Sets)
+        const subbar = $('bugSubbar');
+        if (design.showCards && (preset.hasFouls || preset.hasSets)) {
+          subbar.style.display = 'flex';
+          if (preset.hasSets) {
+            subbar.innerHTML = '<span>SETS: ' + (live.home.sets || 0) + '</span><span>SETS: ' + (live.away.sets || 0) + '</span>';
+          } else {
+            subbar.innerHTML = '<span>FOULS: ' + (live.home.fouls || 0) + '</span><span>FOULS: ' + (live.away.fouls || 0) + '</span>';
+          }
+        } else {
+          subbar.style.display = 'none';
+        }
+
+        // Period & Added Time
+        $('periodTag').textContent = live.period || '1H';
+        const addedTag = $('addedTag');
+        if (live.addedMinutes > 0) {
+          addedTag.style.display = 'inline-block';
+          addedTag.textContent = '+' + live.addedMinutes + "'";
+        } else {
+          addedTag.style.display = 'none';
+        }
+
+        // Shot clock visibility
+        $('shotClockSeg').style.display = preset.hasShotClock ? 'flex' : 'none';
+
+        // Goal FX check
+        const goalFx = live.fx && live.fx.goal;
+        if (goalFx && goalFx.id !== lastGoalId) {
+          lastGoalId = goalFx.id;
+          // Only show if triggered within last 6 seconds
+          if (Date.now() - (goalFx.triggeredAt || 0) < 6000) {
+            const teamColor = goalFx.color || '#10b981';
+            const subInfo = (goalFx.teamName || '') + (goalFx.subtitle && goalFx.subtitle !== goalFx.teamName ? ' — ' + goalFx.subtitle : '');
+            const hS = goalFx.homeShort || live.home.shortName || 'HOM';
+            const aS = goalFx.awayShort || live.away.shortName || 'AWY';
+            const hSc = goalFx.homeScore !== undefined ? goalFx.homeScore : (live.home.score || 0);
+            const aSc = goalFx.awayScore !== undefined ? goalFx.awayScore : (live.away.score || 0);
+            const scoreStr = hS + ' ' + hSc + ' - ' + aSc + ' ' + aS;
+
+            // Bottom Banner
+            $('goalHeadline').textContent = goalFx.title || 'GOAL!';
+            $('goalSub').textContent = subInfo;
+            $('goalSweep').style.background = 'linear-gradient(90deg, ' + teamColor + ' 0%, transparent 75%)';
+            $('goalCard').style.borderColor = teamColor;
+
+            const gLogo = $('goalLogo');
+            const gBadge = $('goalBadgeFallback');
+            if (goalFx.logo) {
+              gLogo.src = goalFx.logo;
+              gLogo.style.display = 'block';
+              gBadge.style.display = 'none';
+            } else {
+              gLogo.style.display = 'none';
+              gBadge.style.display = 'flex';
+              gBadge.style.background = teamColor;
+              gBadge.textContent = (goalFx.shortName || 'G').slice(0, 3);
+            }
+            $('goalScorePill').textContent = scoreStr;
+
+            // Scoreboard Inline Banner + Light Sweep (for both built-in & custom PNG)
+            [
+              { box: 'scorebugGoalOverlay', logo: 'bugGoalLogo', badge: 'bugGoalBadge', title: 'bugGoalTitle', team: 'bugGoalTeam', score: 'bugGoalScore' },
+              { box: 'customGoalOverlay',   logo: 'customGoalLogo', badge: 'customGoalBadge', title: 'customGoalTitle', team: 'customGoalTeam', score: 'customGoalScore' }
+            ].forEach(function (ids) {
+              const boxEl = $(ids.box);
+              boxEl.style.background = 'linear-gradient(90deg, ' + hexToRgba(teamColor, 0.96) + ' 0%, rgba(15,23,42,0.96) 78%)';
+              $(ids.title).textContent = goalFx.title || 'GOAL!';
+              $(ids.team).textContent = subInfo;
+              $(ids.score).textContent = hSc + ' - ' + aSc;
+              const lEl = $(ids.logo);
+              const bEl = $(ids.badge);
+              if (goalFx.logo) {
+                lEl.src = goalFx.logo;
+                lEl.style.display = 'block';
+                bEl.style.display = 'none';
+              } else {
+                lEl.style.display = 'none';
+                bEl.style.display = 'flex';
+                bEl.style.background = teamColor;
+                bEl.textContent = (goalFx.shortName || 'G').slice(0, 2);
+              }
+              boxEl.classList.remove('show');
+              void boxEl.offsetWidth;
+            });
+
+            $('goalBanner').classList.remove('show');
+            void $('goalBanner').offsetWidth;
+            goalVisibleUntil = Date.now() + 5200;
+          }
+        } else if (!goalFx) {
+          goalVisibleUntil = 0;
+        }
+
+        // Card FX check
+        const cardFx = live.fx && live.fx.card;
+        if (cardFx && cardFx.id !== lastCardId) {
+          lastCardId = cardFx.id;
+          if (Date.now() - (cardFx.triggeredAt || 0) < 5500) {
+            $('cardIcon').className = 'card-icon ' + (cardFx.cardType === 'red' ? 'red' : 'yellow');
+            $('cardTitle').textContent = cardFx.title || 'CARD';
+            $('cardSub').textContent = cardFx.subtitle || '';
+            cardVisibleUntil = Date.now() + 4500;
+          }
+        } else if (!cardFx) {
+          cardVisibleUntil = 0;
+        }
+
+        // Lower third
+        const lt = live.fx && live.fx.lowerThird;
+        $('ltTitle').textContent = (lt && lt.title) || '';
+        $('ltSub').textContent = (lt && lt.subtitle) || '';
+        $('lowerThird').classList.toggle('show', !!(lt && lt.visible));
+
+        // Full overlay card
+        renderFullCard(st);
+        tickClockAndFx();
+      }
+
+      function tickClockAndFx() {
+        if (!state) return;
+        const now = Date.now();
+        const formatted = S.formatMMSS(S.getTimerSeconds(state.live.timer, now));
+        $('clockDigits').textContent = formatted;
+        $('cEl_clock').textContent = formatted;
+
+        const preset = S.SPORT_PRESETS[state.live.sport] || S.SPORT_PRESETS.football;
+        if (preset.hasShotClock && state.live.shotClock) {
+          const sc = S.getShotClockSeconds(state.live.shotClock, now);
+          const seg = $('shotClockSeg');
+          seg.textContent = sc <= 5 && state.live.shotClock.running ? sc.toFixed(1) : Math.ceil(sc);
+          seg.classList.toggle('danger', sc <= 3);
+        }
+
+        const showGoal = now < goalVisibleUntil;
+        $('goalBanner').classList.toggle('show', showGoal);
+        $('scorebugGoalOverlay').classList.toggle('show', showGoal);
+        $('customGoalOverlay').classList.toggle('show', showGoal);
+        const goalSide = state.live.fx && state.live.fx.goal && state.live.fx.goal.side;
+        document.querySelector('.team-seg.home').classList.toggle('is-goal-flash', showGoal && goalSide === 'home');
+        document.querySelector('.team-seg.away').classList.toggle('is-goal-flash', showGoal && goalSide === 'away');
+        $('cardToast').classList.toggle('show', now < cardVisibleUntil);
+      }
+
+      const sync = S.createSyncClient({
+        role: 'viewer',
+        onState: renderState
+      });
+      sync.init();
+      setInterval(tickClockAndFx, 100);
+    })();
+  </script>
+</body>
+</html>
